@@ -43,10 +43,10 @@ export function LoginPage() {
     ? "Use the admin account to approve or reject submitted profiles."
     : "Users can only sign in after their general profile has been reviewed and approved.";
 
-  function navigateAfterLogin(session: { user: { isAdmin: boolean; approvedRoles: string[]; currentRole?: string | null } }) {
+  function navigateAfterLogin(session: { user: { isAdmin: boolean; mfaSetupRequired?: boolean; approvedRoles: string[]; currentRole?: string | null } }) {
     const nextPath = location.state && typeof location.state === "object" && "from" in location.state
       ? String(location.state.from) : null;
-    if (session.user.isAdmin) { navigate(nextPath || "/admin/dashboard", { replace: true }); return; }
+    if (session.user.isAdmin) { navigate(session.user.mfaSetupRequired ? "/admin/profile" : (nextPath || "/admin/dashboard"), { replace: true }); return; }
     if (nextPath?.startsWith("/payments/complete?")) { navigate(nextPath, { replace: true }); return; }
     if (session.user.approvedRoles.length === 1) {
       const [role] = session.user.approvedRoles;

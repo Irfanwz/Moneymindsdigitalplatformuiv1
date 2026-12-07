@@ -7,6 +7,10 @@ let revision = 0;
 export function setAiConfigClient(value) { client = value; invalidateAiConfig(); }
 export function invalidateAiConfig() { cache = null; revision++; }
 
+function configUnavailable(message) {
+  return Object.assign(new Error(message), { code: "AI_CONFIG_UNAVAILABLE", status: 503 });
+}
+
 function baseline() {
   return {...config, activeProvider:config.aiProvider, groqApiKeys:getGroqApiKeys(),
     openaiModel:process.env.OPENAI_MODEL || "gpt-4o-mini",
@@ -26,14 +30,12 @@ export async function getAiConfig() {
       .select("*")
       .eq("singleton", true)
       .maybeSingle();
-    if (error) {
-      console.warn("[AIConfigStore] ai_provider_config table inaccessible or pending migration. Falling back to environment configuration:", error.message);
-      return baseline();
-    }
+    if (error) throw configUnavailable("The saved AI settings could not be read.");
     data = resData;
   } catch (err) {
-    console.warn("[AIConfigStore] Failed to query ai_provider_config:", err instanceof Error ? err.message : err);
-    return baseline();
+    // Fail closed: never silently switch to environment keys or limits when saved settings cannot be read.
+    if (err?.code === "AI_CONFIG_UNAVAILABLE") throw err;
+    throw configUnavailable("The saved AI settings could not be read.");
   }
   const value = baseline();
   if (data) {
@@ -42,10 +44,7 @@ export async function getAiConfig() {
       value[provider+"Model"] = data[provider+"_model"] || value[provider+"Model"];
       if (!data[provider+"_key_enc"]) continue;
       const plain = decryptKey(data[provider+"_key_enc"]);
-      if (!plain) {
-        console.warn("[AIConfigStore] Decryption failed for saved key, falling back to environment for:", provider);
-        continue;
-      }
+      if (!plain) throw configUnavailable(`The saved ${provider} key could not be decrypted.`);
       value.keySources[provider] = "saved settings";
       if (provider === "groq") {
         // Existing encrypted single-key rows remain readable.
@@ -92,7 +91,7 @@ export async function getAiConfigForAdmin() {
 }
 
 export async function saveAiConfig(updates, adminId) {
-  if (!client) throw Object.assign(new Error("AI settings are read-only without database storage. Configure them in .env and restart."),{status:400});
+  if (!client) throw Object.assign(new Error("AI settings are read-only without database storage. Configure them in .env and restart."),{status:501});
   // Seed a first row from effective settings so a key-only save preserves policy.
   const current = await getAiConfig();
   const patch = {singleton:true,updated_by:adminId,updated_at:new Date().toISOString()};

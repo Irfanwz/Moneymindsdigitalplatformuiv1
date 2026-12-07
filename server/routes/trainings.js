@@ -79,7 +79,17 @@ export function createTrainingsRouter(store) {
       if (!training) return res.status(404).json({ message: "Training not found." });
       if (training.enrolled >= training.capacity) return res.status(400).json({ message: "Training is full." });
       if (training.type==='paid' && !await store.hasActivePayment(req.auth.userId,'training',trainingId)) return res.status(402).json({message:'Complete payment before enrolling in this training.'});
+      const alreadyEnrolled = (await store.listEnrollmentsByUser(req.auth.userId)).some(e => e.trainingId === trainingId);
       const enrollment = await store.enrollInTraining(trainingId, req.auth.userId);
+      if (!alreadyEnrolled && training.advisorId && training.advisorId !== req.auth.userId) {
+        try {
+          await store.createNotification(training.advisorId, {
+            title: "New course enrolment",
+            message: `${req.currentUser?.fullName || "A student"} enrolled in "${training.title}".`,
+            type: "success",
+          });
+        } catch { /* non-critical */ }
+      }
       res.status(201).json({ message: "Enrolled successfully.", enrollment });
     } catch (error) { next(error); }
   });

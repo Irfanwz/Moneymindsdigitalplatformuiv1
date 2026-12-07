@@ -62,6 +62,7 @@ export function CreatePostSignalPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [currentTag, setCurrentTag] = useState("");
   const [notifyMembers, setNotifyMembers] = useState(true);
+  const [conflictDisclosure, setConflictDisclosure] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
 
@@ -143,6 +144,7 @@ export function CreatePostSignalPage() {
         tags,
         attachments: attachments.length > 0 ? attachments : undefined,
         notifyMembers,
+        conflictDisclosure: conflictDisclosure.trim() || undefined,
       });
       if (response.agentError) toast.warning(`Signal saved, but AI could not start: ${response.agentError}`);
       else toast.success("Signal published. Follow sentiment and prediction processing in Agent Activity.");
@@ -410,6 +412,11 @@ export function CreatePostSignalPage() {
         <Card className="p-6 mb-6">
           <h3 className="font-semibold mb-4">Publishing Options</h3>
           <div className="space-y-4">
+            <div className="p-4 border border-border rounded-lg space-y-2">
+              <Label htmlFor="conflict-disclosure" className="font-medium">Conflict-of-interest disclosure (optional)</Label>
+              <div className="text-sm text-muted-foreground">Do you or your family hold a position in, or have a financial interest in, the security you discuss? Members will see this with the {postType === "signal" ? "signal" : "post"}.</div>
+              <Input id="conflict-disclosure" maxLength={500} placeholder="e.g. I hold BTC and may buy more in the next 7 days" value={conflictDisclosure} onChange={(e) => setConflictDisclosure(e.target.value)} />
+            </div>
             <div className="flex items-center justify-between p-4 border border-border rounded-lg">
               <div>
                 <div className="font-medium">Notify Group Members</div>
@@ -432,11 +439,11 @@ export function CreatePostSignalPage() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Button variant="outline" className="rounded-none border-slate-200 dark:border-slate-700" onClick={() => navigate("/advisor/groups")} disabled={isPublishing}>
             <X className="mr-2 h-4 w-4" />Cancel
           </Button>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" className="rounded-none border-slate-200 dark:border-slate-700" onClick={() => setShowPreview(true)} disabled={!title.trim()}>
               <Eye className="mr-2 h-4 w-4" />Preview
             </Button>

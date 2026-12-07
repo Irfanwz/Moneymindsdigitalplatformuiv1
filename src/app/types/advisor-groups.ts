@@ -46,6 +46,8 @@ export interface AdvisorSignal {
   tags: string[];
   attachments?: Attachment[];
   notifyMembers: boolean;
+  // Personal holdings or financial interest in the security discussed.
+  conflictDisclosure?: string;
   // AI Sentiment fields
   sentiment?: "bullish" | "bearish" | "neutral" | null;
   sentimentConfidence?: number | null;
@@ -141,4 +143,6 @@ export interface CreateSignalPayload {
   tags: string[];
   attachments?: Attachment[];
   notifyMembers: boolean;
+  // Personal holdings or financial interest in the security discussed.
+  conflictDisclosure?: string;
 }

@@ -50,7 +50,7 @@
     "@radix-ui/react-tooltip": "1.1.8",
     "@sendgrid/mail": "^8.1.6",
     "@supabase/supabase-js": "^2.57.4",
-    "@vercel/functions": "3.10.5",
+    "@vercel/functions": "3.12.1",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

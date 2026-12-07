@@ -3,6 +3,7 @@ import { createApp } from "../server/app.js";
 import { config } from "../server/config.js";
 import { store } from "../server/store/index.js";
 import { seedDemoProfiles } from "../server/seed.js";
+import { shouldSeedDemoAccounts } from "../server/bootstrapPolicy.js";
 
 // Runs once per cold start, idempotent with Supabase
 const initPromise = (async () => {
@@ -14,8 +15,10 @@ const initPromise = (async () => {
     passwordHash,
   });
 
-  console.log("Seeding demo profiles...");
-  await seedDemoProfiles(store);
+  // Demo accounts have published passwords: never create them in production.
+  if (shouldSeedDemoAccounts(config.nodeEnv, process.env.SEED_DEMO_PROFILES, store.mode)) {
+    await seedDemoProfiles(store);
+  }
   console.log("Bootstrap complete");
 })();
 

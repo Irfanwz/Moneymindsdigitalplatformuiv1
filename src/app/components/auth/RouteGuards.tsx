@@ -36,6 +36,8 @@ export function RequireAdmin() {
   if (isLoading) return <GuardLoadingScreen />;
   if (!session || !user) return <Navigate to="/login?mode=admin" replace state={{ from: location.pathname }} />;
   if (!user.isAdmin) return <Navigate to="/choose-role" replace />;
+  // Until an authenticator is enrolled, the only usable page is the security page.
+  if (user.mfaSetupRequired && location.pathname !== "/admin/profile") return <Navigate to="/admin/profile" replace />;
 
   return <Outlet />;
 }

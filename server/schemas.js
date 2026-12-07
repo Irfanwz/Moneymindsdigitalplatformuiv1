@@ -24,6 +24,7 @@ export const approvalSchema = z.object({
   approvedRoles: z.array(z.enum(["startup", "investor", "advisor"])).optional().default([]),
   adminNotes: z.string().optional().default(""),
   rejectionReason: z.string().optional().default(""),
+  complianceChecks: z.object({ identity: z.boolean(), regulatory: z.boolean(), trackRecord: z.boolean() }).optional(),
 });
 
 // --- Profiles ---
@@ -102,11 +103,14 @@ export const checkoutSchema = z.object({
   itemId: z.string().min(1, "Item ID is required."),
   paymentMethod: z.string().optional().default("card"),
   stripePaymentIntentId: z.string().optional().default(""),
+  // Billing province/territory (required when the platform bills in CAD).
+  province: z.string().max(3).optional().default(""),
 });
 
 export const createIntentSchema = z.object({
   itemType: z.enum(["group_join", "group_monthly", "training"], { message: "Invalid payment type." }),
   itemId: z.string().min(1, "Item ID is required."),
+  province: z.string().max(3).optional().default(""),
 });
 
 // --- Connections ---

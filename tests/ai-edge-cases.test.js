@@ -153,6 +153,7 @@ describe("Edge: special characters sanitization", () => {
         phone: "+923001234567", city: "Lahore", country: "Pakistan",
         profiles: { investor: { investorType: "Individual", title: "Engineer", investmentThesis: '"; DROP TABLE users; -- <script>alert(1)</script> ${process.env}' } },
         requestedRoles: ["investor"],
+        acceptedTerms: true,
       });
     // Should register successfully — bio injection doesn't affect registration
     expect(res.status).toBe(201);
@@ -317,6 +318,7 @@ describe("Edge: admin approval independent of AI", () => {
         approvedRoles: ["startup"],
         adminNotes: "Approved before AI finished",
         rejectionReason: "",
+        complianceChecks: { identity: true, regulatory: true, trackRecord: true },
       });
 
     expect(res.status).toBe(200);

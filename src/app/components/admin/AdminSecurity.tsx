@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Lock, ShieldAlert, ShieldCheck, KeyRound, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { request } from "@/app/lib/api";
+import { useAuth } from "@/app/contexts/AuthContext";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -9,6 +10,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
 export function AdminSecurity() {
+  const { user, refreshUser } = useAuth();
+  const [required, setRequired] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null),
     [setup, setSetup] = useState<{ qrCode: string; secret: string } | null>(
@@ -19,11 +22,12 @@ export function AdminSecurity() {
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    request<{ available: boolean; enabled: boolean }>("/api/2fa/status")
+    request<{ available: boolean; enabled: boolean; required?: boolean }>("/api/2fa/status")
       .then((r) => {
         if (active) {
           setAvailable(r.available);
           setEnabled(r.enabled);
+          setRequired(Boolean(r.required));
         }
       })
       .catch((e) => {
@@ -46,6 +50,7 @@ export function AdminSecurity() {
         setEnabled(action === "verify");
         setSetup(null);
         setCode("");
+        if (action === "verify") await refreshUser().catch(() => {});
         toast.success(
           action === "verify"
             ? "Authenticator enabled."
@@ -83,6 +88,11 @@ export function AdminSecurity() {
   );
   return (
     <Card className="p-6 rounded-none border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+      {user?.mfaSetupRequired && (
+        <div role="alert" className="border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+          <strong>Action required:</strong> administrator accounts must use an authenticator app. Set one up below to unlock the administrator console.
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className={`flex h-10 w-10 items-center justify-center border ${
@@ -157,7 +167,10 @@ export function AdminSecurity() {
           </details>
         </div>
       )}
-      {(enabled || setup) && (
+      {enabled && required && !setup && (
+        <p className="text-sm text-emerald-700 dark:text-emerald-300">Authenticator protection is required for administrators, so it cannot be turned off here.</p>
+      )}
+      {((enabled && !required) || setup) && (
         <div className="space-y-4 border-t border-border/60 pt-4">
           <div className="space-y-2">
             <Label htmlFor="security-code" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

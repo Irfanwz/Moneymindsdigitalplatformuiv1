@@ -154,6 +154,7 @@ async function applicant(roles, approved = false) {
     requestedRoles: roles,
     profiles,
     attachments: slots.map(({ key }) => ({ key })),
+    acceptedTerms: true,
   });
   const id = randomUUID();
   const documents = slots.map((slot) => ({

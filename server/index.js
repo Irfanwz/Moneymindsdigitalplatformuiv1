@@ -1,4 +1,4 @@
-import { shouldSeedDemoProfiles } from "./bootstrapPolicy.js";
+import { shouldSeedDemoAccounts } from "./bootstrapPolicy.js";
 import { hashPassword } from "./auth.js";
 import { createApp } from "./app.js";
 import { config } from "./config.js";
@@ -38,19 +38,27 @@ async function bootstrap() {
     }
   }
 
-  if (shouldSeedDemoProfiles(config.nodeEnv, process.env.SEED_DEMO_PROFILES) || activeStore.mode === "memory") {
+  if (shouldSeedDemoAccounts(config.nodeEnv, process.env.SEED_DEMO_PROFILES, activeStore.mode)) {
     console.log("Seeding development demo profiles...");
     await seedDemoProfiles(activeStore);
   }
 
   const app = createApp(activeStore);
 
-  app.listen(config.apiPort, () => {
+  const server = app.listen(config.apiPort, () => {
     console.log(
       `MoneyMinds API listening on http://127.0.0.1:${config.apiPort} using ${activeStore.mode} storage`,
     );
     console.log(`Bootstrap admin: ${config.adminEmail}`);
   });
+
+  // `docker stop` and redeploys send SIGTERM: finish open requests before leaving.
+  for (const signal of ["SIGTERM", "SIGINT"]) {
+    process.once(signal, () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 8000).unref();
+    });
+  }
 }
 
 bootstrap().catch((error) => {

@@ -1,3 +1,4 @@
+import { safeLink, validateProfileFields } from "./utils.js";
 function trimText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -50,7 +51,7 @@ export function buildInvestorProfile(user, profile) {
   };
 }
 
-export function normalizeInvestorProfileInput(input, user) {
+function normalizeInvestorProfileRaw(input, user) {
   return {
     investorType: trimText(input?.investorType),
     preferredStage: trimText(input?.preferredStage),
@@ -63,9 +64,9 @@ export function normalizeInvestorProfileInput(input, user) {
     geographicFocus: trimText(input?.geographicFocus),
     firmName: trimText(input?.firmName),
     title: trimText(input?.title),
-    website: trimText(input?.website),
-    linkedin: trimText(input?.linkedin),
-    twitter: trimText(input?.twitter),
+    website: safeLink(input?.website),
+    linkedin: safeLink(input?.linkedin),
+    twitter: safeLink(input?.twitter),
     contactEmail: trimText(input?.contactEmail) || user.email,
     bio: trimText(input?.bio),
     isPrivate: normalizeBoolean(input?.isPrivate, true),
@@ -74,4 +75,10 @@ export function normalizeInvestorProfileInput(input, user) {
     allowConnectionRequests: normalizeBoolean(input?.allowConnectionRequests, true),
     showContactInfo: normalizeBoolean(input?.showContactInfo, false),
   };
+}
+
+export function normalizeInvestorProfileInput(input, user) {
+  const { companyLogo, ...profile } = normalizeInvestorProfileRaw(input, user);
+  validateProfileFields(profile, { long: ["bio","investmentThesis","otherInterests"], money: ["minInvestment","maxInvestment"], email: ["contactEmail"], url: ["website","linkedin"], handle: ["twitter"] });
+  return companyLogo === undefined ? profile : { ...profile, companyLogo };
 }

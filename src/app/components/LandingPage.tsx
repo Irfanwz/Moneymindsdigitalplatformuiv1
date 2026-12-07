@@ -352,15 +352,7 @@ export function LandingPage() {
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [activeVideo, setActiveVideo] = useState<any>(null);
   const [videoError, setVideoError] = useState(false);
-  const [newsletterEmail, setNewsletterEmail] = useState("");
-  const [newsletterSuccess, setNewsletterSuccess] = useState(false);
   const [activePhone, setActivePhone] = useState<1 | 2>(1);
-
-  useEffect(() => {
-    const handleReplay = () => setShowLoader(true);
-    window.addEventListener("mm-replay-loader", handleReplay);
-    return () => window.removeEventListener("mm-replay-loader", handleReplay);
-  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -446,15 +438,6 @@ export function LandingPage() {
     setActiveVideo(video);
     setVideoError(false);
     setVideoModalOpen(true);
-  };
-
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newsletterEmail || !newsletterEmail.includes("@")) return;
-    setNewsletterSuccess(true);
-    setTimeout(() => {
-      setNewsletterEmail("");
-    }, 3000);
   };
 
   const cryptoChart = marketData?.cryptoChart ?? [];
@@ -870,17 +853,17 @@ export function LandingPage() {
                 <div>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Bitcoin Benchmark</p>
                   <p className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5 font-mono">
-                    {prices?.btc ? `$${prices.btc.toLocaleString()}` : "$61,582"}
+                    {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"}
                   </p>
                 </div>
               </div>
 
               <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                (prices?.btcChange ?? 4.6) >= 0 
+                (prices?.btcChange ?? 0) >= 0
                   ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]" 
                   : "bg-red-50 dark:bg-red-950/70 text-red-700 dark:text-red-400 border-red-300 dark:border-red-500/30"
               }`}>
-                {(prices?.btcChange ?? 4.6) >= 0 ? "+" : ""}{(prices?.btcChange ?? 4.6).toFixed(1)}%
+                {typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"}
               </span>
             </div>
 
@@ -1971,7 +1954,7 @@ export function LandingPage() {
                       [2026-11-23 10:14:02 UTC] &gt;&gt; INGESTION: Signal #MM-9042 from Dr. Marcus Vance, CFA (Elite Tier 96)
                     </div>
                     <div className="text-slate-400 pl-4">
-                      ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {prices?.btc ? `$${prices.btc.toLocaleString()}` : "$61,582"} ({(prices?.btcChange ?? 4.6) >= 0 ? "+" : ""}{(prices?.btcChange ?? 4.6).toFixed(1)}% 24h) | Variance: +0.21%
+                      ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"} ({typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"} 24h) | Variance: +0.21%
                     </div>
                     <div className="text-slate-400 pl-4">
                       ├─ Cryptographic Seal: sha256:7b92ac4f8810e42d... | Status: IMMUTABLE &amp; UNEDITED
@@ -2452,41 +2435,22 @@ export function LandingPage() {
               </h2>
 
               <p className="text-sm sm:text-base text-white/95 text-center leading-relaxed max-w-xl mx-auto mb-8 font-medium">
-                Check your email to see verified weekly prediction logs, benchmark accuracy rankings, and institutional cap table intelligence.
+                Apply to see verified prediction logs, benchmark accuracy rankings, and institutional cap table intelligence.
               </p>
 
-              {/* Subscription Form */}
-              <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
-                <input
-                  type="email"
-                  placeholder="Enter your professional email..."
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  required
-                  className="w-full sm:flex-1 h-13 rounded-2xl bg-black/30 backdrop-blur-md border border-white/35 text-white placeholder:text-white/70 text-sm sm:text-base px-5 focus:outline-none focus:ring-2 focus:ring-white/60 shadow-inner"
-                />
-                <button
-                  type="submit"
-                  className="h-13 px-8 rounded-none bg-white text-slate-950 font-extrabold text-sm sm:text-base hover:bg-slate-100 active:scale-95 transition-all shadow-xl flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              {/* Access is granted through the application and admin review. */}
+              <div className="flex justify-center">
+                <Link
+                  to="/apply"
+                  className="h-13 px-8 py-3.5 rounded-none bg-white text-slate-950 font-extrabold text-sm sm:text-base hover:bg-slate-100 active:scale-95 transition-all shadow-xl flex items-center justify-center gap-2"
                 >
                   <Send className="h-4 w-4 text-slate-950" />
-                  <span>Get Invite</span>
-                </button>
-              </form>
-
-              {newsletterSuccess && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-5 p-3 rounded-xl bg-black/40 backdrop-blur-md text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 text-center"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-                  <span>Invitation dispatched! Check your inbox for your welcome memo.</span>
-                </motion.div>
-              )}
+                  <span>Apply for access</span>
+                </Link>
+              </div>
 
               <p className="text-[11px] text-white/80 text-center mt-5 font-mono">
-                Zero spam. Verified intelligence only. Unsubscribe with one click anytime.
+                Every application is reviewed before access is granted.
               </p>
             </div>
 

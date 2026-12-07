@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
@@ -22,8 +23,16 @@ export async function hashPassword(password) {
   return bcrypt.hash(password, 10);
 }
 
+// Compared against when an account does not exist so sign-in takes the same time either way.
+export const DUMMY_PASSWORD_HASH = bcrypt.hashSync("moneyminds-timing-equaliser", 10);
+
 export async function verifyPassword(password, passwordHash) {
   return bcrypt.compare(password, passwordHash);
+}
+
+// Changes whenever the password does, so older sessions stop working after a reset.
+export function passwordVersion(user) {
+  return createHash("sha256").update(String(user.passwordHash || "")).digest("base64url").slice(0, 16);
 }
 
 export function createToken(user) {
@@ -32,6 +41,7 @@ export function createToken(user) {
       sub: user.id,
       email: user.email,
       isAdmin: user.isAdmin,
+      pv: passwordVersion(user),
     },
     config.jwtSecret,
     { expiresIn: "7d" },
@@ -40,6 +50,12 @@ export function createToken(user) {
 
 export function verifyToken(token) {
   return jwt.verify(token, config.jwtSecret);
+}
+
+// Self-view: same as sanitizeUser but without internal reviewer notes.
+export function sanitizeOwnUser(user) {
+  const { adminNotes, ...rest } = sanitizeUser(user);
+  return rest;
 }
 
 export function sanitizeUser(user) {

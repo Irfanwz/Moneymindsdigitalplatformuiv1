@@ -5,6 +5,9 @@ import {
   requirePermission,
 } from "../middleware/auth.js";
 import { sanitizeUser } from "../auth.js";
+import { config } from "../config.js";
+import { withSignedDocUrls } from "../services/privateStorage.js";
+import { buildErrorAlert, sendErrorAlert } from "../services/errorAlerts.js";
 import { visibleApplication, sendApplicationDocument } from "../applicationDocuments.js";
 import {
   adminCan,
@@ -124,7 +127,7 @@ export function createAdminConsoleRouter(store) {
           profiles: { startup, investor, advisor },
           application: canReview ? visibleApplication(await store.getProfileApplication(user.id)) : null,
           verification,
-          documents,
+          documents: await withSignedDocUrls(documents),
           review: reviews.find((r) => r.userId === user.id) || null,
         });
       } catch (e) {
@@ -147,7 +150,7 @@ export function createAdminConsoleRouter(store) {
           reviews,
           users: users.map(sanitizeUser),
           reports,
-          documents,
+          documents: await withSignedDocUrls(documents),
         });
       } catch (e) {
         next(e);
@@ -191,6 +194,7 @@ export function createAdminConsoleRouter(store) {
             userName:
               users.find((u) => u.id === p.userId)?.fullName || "Deleted user",
           })),
+          platformFeePercent: config.platformFeePercent,
         });
       } catch (e) {
         next(e);
@@ -323,11 +327,33 @@ export function createAdminConsoleRouter(store) {
         return res
           .status(400)
           .json({ message: "Unexpected fields in this action." });
+      // Dual control: granting super-admin rights is only a request until a second super admin approves it.
+      if (action === "user.admin_role" && payload.role === "super_admin") {
+        const request = await store.createAdminRoleRequest(req.auth.userId, targetId, "super_admin");
+        return res.status(202).json({ pending: true, requestId: request.id, message: "Request recorded. A second super admin must approve it before access is granted." });
+      }
       await store.adminMutate(req.auth.userId, action, targetId, payload);
       res.json({ message: "Changes saved and recorded in the audit history." });
     } catch (e) {
       next(e);
     }
+  });
+
+  router.get("/role-requests", requirePermission("settings"), async (_req, res, next) => {
+    try { res.json({ requests: await store.listAdminRoleRequests() }); } catch (e) { next(e); }
+  });
+  router.post("/role-requests/:id/decision", requirePermission("settings"), async (req, res, next) => {
+    try {
+      const decided = await store.decideAdminRoleRequest(String(req.params.id), req.auth.userId, req.body?.decision, req.body?.note ?? "");
+      res.json({ message: decided.status === "approved" ? "Approved. The user is now a super admin." : "Request rejected.", request: decided });
+    } catch (e) { next(e); }
+  });
+  // Sends a test alert to the configured monitoring webhook so on-call routing can be proven.
+  router.post("/alerts/test", requirePermission("settings"), async (req, res, next) => {
+    try {
+      const delivered = await sendErrorAlert(buildErrorAlert({ referenceId: "test-alert", error: { name: "TestAlert" }, status: 500, method: "POST", path: "/api/admin/console/alerts/test" }));
+      res.status(delivered ? 200 : 503).json({ delivered, configured: Boolean(config.errorAlertWebhookUrl) });
+    } catch (e) { next(e); }
   });
   return router;
 }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { extractBearerToken, verifyToken } from "../auth.js";
+import { extractBearerToken, passwordVersion, verifyToken } from "../auth.js";
 
 const CACHE_TTL = 5 * 60 * 1000;
 let marketCache = { data: null, fetchedAt: 0 };
@@ -560,23 +560,31 @@ export function createPublicRouter(store) {
           btc: Math.round(point[1]),
         }));
 
-      const btc = prices.bitcoin || {};
-      const eth = prices.ethereum || {};
-      const sol = prices.solana || {};
+      // A missing quote is reported as unavailable (null), never as a price of 0.
+      const quote = (coin) => ({
+        usd: Number.isFinite(coin?.usd) ? coin.usd : null,
+        change: Number.isFinite(coin?.usd_24h_change) ? coin.usd_24h_change : null,
+        vol: Number.isFinite(coin?.usd_24h_vol) ? coin.usd_24h_vol : null,
+        cap: Number.isFinite(coin?.usd_market_cap) ? coin.usd_market_cap : null,
+      });
+      const money = (q) => q.usd === null ? "Unavailable" : `$${q.usd.toLocaleString()}`;
+      const pct = (v) => v === null ? "n/a" : `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+      const btc = quote(prices.bitcoin), eth = quote(prices.ethereum), sol = quote(prices.solana);
 
       const result = {
         stats: [
-          { label: "Bitcoin", value: `$${(btc.usd || 0).toLocaleString()}`, change: `${(btc.usd_24h_change || 0) >= 0 ? "+" : ""}${(btc.usd_24h_change || 0).toFixed(1)}%` },
-          { label: "Ethereum", value: `$${(eth.usd || 0).toLocaleString()}`, change: `${(eth.usd_24h_change || 0) >= 0 ? "+" : ""}${(eth.usd_24h_change || 0).toFixed(1)}%` },
-          { label: "24h Volume", value: `$${((btc.usd_24h_vol || 0) / 1e9).toFixed(1)}B`, change: `${(btc.usd_24h_change || 0) >= 0 ? "+" : ""}${(btc.usd_24h_change || 0).toFixed(1)}%` },
-          { label: "Solana", value: `$${(sol.usd || 0).toLocaleString()}`, change: `${(sol.usd_24h_change || 0) >= 0 ? "+" : ""}${(sol.usd_24h_change || 0).toFixed(1)}%` },
+          { label: "Bitcoin", value: money(btc), change: pct(btc.change), available: btc.usd !== null },
+          { label: "Ethereum", value: money(eth), change: pct(eth.change), available: eth.usd !== null },
+          { label: "24h Volume", value: btc.vol === null ? "Unavailable" : `$${(btc.vol / 1e9).toFixed(1)}B`, change: pct(btc.change), available: btc.vol !== null },
+          { label: "Solana", value: money(sol), change: pct(sol.change), available: sol.usd !== null },
         ],
         cryptoChart: chartData,
         prices: {
-          btc: btc.usd || 0, eth: eth.usd || 0, sol: sol.usd || 0,
-          btcChange: btc.usd_24h_change || 0, ethChange: eth.usd_24h_change || 0, solChange: sol.usd_24h_change || 0,
-          btcMarketCap: btc.usd_market_cap || 0,
+          btc: btc.usd, eth: eth.usd, sol: sol.usd,
+          btcChange: btc.change, ethChange: eth.change, solChange: sol.change,
+          btcMarketCap: btc.cap,
         },
+        source: "live",
       };
 
       marketCache = { data: result, fetchedAt: Date.now() };
@@ -715,7 +723,8 @@ export function createPublicRouter(store) {
         const token = extractBearerToken(req.headers.authorization);
         if (token) {
           const payload = verifyToken(token);
-          if (payload?.sub) isAuthenticated = true;
+          const viewer = payload?.sub ? await store.findUserById(payload.sub) : null;
+          if (viewer && payload.pv === passwordVersion(viewer)) isAuthenticated = true;
         }
       } catch {}
 

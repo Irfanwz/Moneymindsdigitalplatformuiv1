@@ -228,6 +228,11 @@ function SignalCardWithComments({
             {signal.timeHorizon && <span>Horizon: {formatSignalHorizon(signal.timeHorizon)}</span>}
             {signal.confidenceLevel && <span>Confidence: {signal.confidenceLevel}</span>}
           </div>
+          {signal.conflictDisclosure && (
+            <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-800 dark:text-amber-200">
+              <strong>Disclosure:</strong> {signal.conflictDisclosure}
+            </p>
+          )}
           {signal.tags?.length > 0 && (
             <div className="flex gap-1 mt-2 flex-wrap">
               {signal.tags.map((tag) => (
@@ -378,6 +383,7 @@ export function AdvisorGroupsPage() {
   const [editSignalConfidence, setEditSignalConfidence] = useState("");
   const [editSignalTags, setEditSignalTags] = useState<string[]>([]);
   const [editSignalCurrentTag, setEditSignalCurrentTag] = useState("");
+  const [editSignalDisclosure, setEditSignalDisclosure] = useState("");
 
   // Member management state
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
@@ -546,6 +552,7 @@ export function AdvisorGroupsPage() {
     setEditSignalConfidence(signal.confidenceLevel || "");
     setEditSignalTags(signal.tags ? [...signal.tags] : []);
     setEditSignalCurrentTag("");
+    setEditSignalDisclosure(signal.conflictDisclosure || "");
     setError(null);
     setIsEditSignalOpen(true);
   };
@@ -564,6 +571,7 @@ export function AdvisorGroupsPage() {
         timeHorizon: editSignalTimeHorizon,
         confidenceLevel: editSignalConfidence,
         tags: editSignalTags,
+        conflictDisclosure: editSignalDisclosure.trim(),
         notifyMembers: false,
       });
       setGroupSignals((prev) => prev.map((s) => s.id === editingSignal.id ? res.signal : s));
@@ -791,6 +799,10 @@ export function AdvisorGroupsPage() {
               <div>
                 <Label>Content *</Label>
                 <Textarea value={editSignalContent} onChange={(e) => setEditSignalContent(e.target.value)} placeholder="Analysis and reasoning..." rows={6} className="mt-2" />
+              </div>
+              <div>
+                <Label htmlFor="edit-conflict-disclosure">Conflict-of-interest disclosure (optional)</Label>
+                <Input id="edit-conflict-disclosure" maxLength={500} value={editSignalDisclosure} onChange={(e) => setEditSignalDisclosure(e.target.value)} placeholder="e.g. I hold BTC and may buy more in the next 7 days" className="mt-2" />
               </div>
               {editingSignal?.postType === "signal" && (
                 <>

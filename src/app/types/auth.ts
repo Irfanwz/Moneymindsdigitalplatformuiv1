@@ -23,6 +23,8 @@ export interface AuthUser {
   createdAt: string;
   updatedAt: string;
   currentRole?: AppRole | null;
+  // Administrators must enrol an authenticator app before the console works.
+  mfaSetupRequired?: boolean;
 }
 
 export interface AuthSession {
@@ -40,5 +42,6 @@ export interface ProfileApplicationPayload {
   requestedRoles: AppRole[];
   profiles: Partial<Record<AppRole, Record<string, any>>>;
   attachments: { key: string }[];
+  acceptedTerms: boolean;
   files?: File[];
 }

@@ -84,6 +84,7 @@ import { BackgroundCheckCriteria } from "../agents/BackgroundCheckCriteria";
 import { AgentActivityPage } from "../agents/AgentActivityPage";
 import { AgentFilteredPage } from "../agents/AgentFilteredPage";
 import { AdminSecurity } from "./AdminSecurity";
+import { PayoutsPanel, RoleRequestsPanel } from "./AdminApprovalsAndPayouts";
 import { AIConfigPage } from "./AIConfigPage";
 import { TokenReportPage } from "./TokenReportPage";
 import { AdminEcosystemPage } from "./AdminEcosystemPage";
@@ -218,7 +219,7 @@ function Metric({
   detail,
   icon: Icon = Users,
   trend,
-  sparkline = [40, 48, 45, 58, 62, 59, 75],
+  sparkline,
   variant = "cyan",
 }: {
   title: string;
@@ -229,12 +230,13 @@ function Metric({
   sparkline?: number[];
   variant?: "cyan" | "amber" | "emerald" | "blue" | "rose";
 }) {
-  const min = Math.min(...sparkline);
-  const max = Math.max(...sparkline);
+  const series = sparkline && sparkline.length > 1 ? sparkline : null;
+  const min = series ? Math.min(...series) : 0;
+  const max = series ? Math.max(...series) : 0;
   const range = max - min || 1;
-  const points = sparkline
+  const points = (series ?? [])
     .map((v, i) => {
-      const x = (i / (sparkline.length - 1)) * 100;
+      const x = (i / ((series?.length ?? 2) - 1)) * 100;
       const y = 30 - ((v - min) / range) * 24;
       return `${x},${y}`;
     })
@@ -304,7 +306,7 @@ function Metric({
 
       <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
         <p className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">{detail}</p>
-        <div className="w-16 h-7 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+        {series && <div className="w-16 h-7 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
           <svg viewBox="0 0 100 32" className="w-full h-full overflow-visible">
             <polyline
               fill="none"
@@ -315,7 +317,7 @@ function Metric({
               points={points}
             />
           </svg>
-        </div>
+        </div>}
       </div>
     </Card>
   );
@@ -468,31 +470,12 @@ function downloadCsv(name: string, rows: Record<string, unknown>[]) {
 function Overview() {
   const { user } = useAuth();
   const { data, error, loading, refresh } = useData("/overview");
-  const [isCheckingCron, setIsCheckingCron] = useState(false);
-  const [copiedHash, setCopiedHash] = useState(false);
-  const [streamFilter, setStreamFilter] = useState<"all" | "diligence" | "signals" | "security">("all");
-
-  const handleCopyHash = () => {
-    navigator.clipboard.writeText("0x4f92bc81e3d001a89c2771b5d6ec404892104");
-    setCopiedHash(true);
-    toast.success("Audit block provenance hash copied to clipboard.");
-    setTimeout(() => setCopiedHash(false), 2000);
-  };
-
-  const handleTriggerCron = () => {
-    setIsCheckingCron(true);
-    toast.info("Triggering distributed market prediction cron...");
-    setTimeout(() => {
-      setIsCheckingCron(false);
-      toast.success("Prediction audit cron cycle finished. 148 horizons verified.");
-      refresh();
-    }, 1200);
-  };
+  const audit = useData("/audit");
 
   const handleExportAudit = () => {
     if (!data) return;
     const exportPayload = {
-      platform: "MoneyMinds Institutional Digital Platform",
+      platform: "MoneyMinds",
       timestamp: new Date().toISOString(),
       adminAuditor: user?.email,
       telemetry: {
@@ -501,8 +484,6 @@ function Overview() {
         agents: data.agents,
         averageApprovalHours: data.averageApprovalHours,
       },
-      provenanceHash: "0x4f92bc81e3d001a89c2771b5d6ec404892104",
-      status: "VERIFIED_AUTHENTIC",
     };
     const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
       type: "application/json",
@@ -516,64 +497,14 @@ function Overview() {
     toast.success("Platform audit report downloaded as JSON.");
   };
 
-  // Mock live verified cryptographic activities
-  const liveActivities = [
-    {
-      id: "act-1",
-      category: "diligence",
-      title: "AI Diligence Verification Complete",
-      detail: "Background report generated for advisor applicant Dr. Sarah Chen. Recommendation: Accept.",
-      timestamp: "3 mins ago",
-      tag: "Accept",
-      tagColor: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50",
-    },
-    {
-      id: "act-2",
-      category: "signals",
-      title: "Prediction Milestone Validated",
-      detail: "Signal #892,104 mathematically resolved against Bloomberg spot feed. Accuracy: 100/100.",
-      timestamp: "12 mins ago",
-      tag: "Audited",
-      tagColor: "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800/50",
-    },
-    {
-      id: "act-3",
-      category: "security",
-      title: "Accredited LP Dealroom Access",
-      detail: "Zero-Knowledge dealroom invitation redeemed by Horizon Growth Fund. Identity masked.",
-      timestamp: "28 mins ago",
-      tag: "ZK-Protected",
-      tagColor: "bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400 border-purple-200 dark:border-purple-800/50",
-    },
-    {
-      id: "act-4",
-      category: "signals",
-      title: "New Market Prediction Logged",
-      detail: "Advisor Julian Thorne committed Series A valuation forecast with SHA-256 provenance hash.",
-      timestamp: "44 mins ago",
-      tag: "Committed",
-      tagColor: "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border-blue-200 dark:border-blue-800/50",
-    },
-    {
-      id: "act-5",
-      category: "security",
-      title: "Continuous Cron Watchdog Sweep",
-      detail: "Hourly automated check evaluated 148 active prediction horizons. 0 anomalies detected.",
-      timestamp: "1 hour ago",
-      tag: "Passed",
-      tagColor: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50",
-    },
-  ];
-
-  const filteredActivities = liveActivities.filter(
-    (act) => streamFilter === "all" || act.category === streamFilter
-  );
+  const recentEvents: any[] = (audit.data?.events ?? []).slice(0, 10);
+  const eventTitle = (a: string) => String(a || "event").replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
 
   return (
     <>
       <Heading
         title="Executive Platform Cockpit"
-        description="High-velocity mission control: real-time telemetry, user adjudication queue, and cryptographic diligence health."
+        description="Platform counts, the applicant queue and recent administrator activity."
       >
         <div className="flex items-center gap-2.5">
           <Refresh onClick={refresh} />
@@ -584,44 +515,9 @@ function Overview() {
 
       {data && (
         <>
-          {/* --- SECTION 1: LIVE PLATFORM PULSE & HEALTH HUD --- */}
-          <div className="w-full mb-6 p-4 rounded-2xl bg-white dark:bg-[#0c1424] border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-mono">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-slate-500 dark:text-slate-400">Database Engine:</span>
-                <span className="font-bold text-slate-900 dark:text-white">PostgreSQL (14ms)</span>
-              </div>
-              <div className="hidden sm:inline-block text-slate-300 dark:text-slate-700">|</div>
-              <div className="flex items-center gap-2">
-                <Cpu className="h-3.5 w-3.5 text-cyan-500" />
-                <span className="text-slate-500 dark:text-slate-400">AI Mesh:</span>
-                <span className="font-bold text-slate-900 dark:text-white">Groq &amp; Gemini Live</span>
-              </div>
-              <div className="hidden md:inline-block text-slate-300 dark:text-slate-700">|</div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-slate-500 dark:text-slate-400">Audit Cron:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">Online (60s tick)</span>
-              </div>
-              <div className="hidden lg:inline-block text-slate-300 dark:text-slate-700">|</div>
-              <div className="flex items-center gap-2">
-                <CreditCard className="h-3.5 w-3.5 text-teal-500" />
-                <span className="text-slate-500 dark:text-slate-400">Escrow Payouts:</span>
-                <span className="font-bold text-slate-900 dark:text-white">Stripe Connect v2026</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="text-slate-500 dark:text-slate-400">Uptime SLA:</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">
-                99.99% Nominal
-              </span>
-            </div>
-          </div>
+          <p className="mb-6 text-xs font-mono text-slate-500 dark:text-slate-400">
+            Figures on this page are read from the platform's own records each time it loads or is refreshed.
+          </p>
 
           {/* --- SECTION 2: QUICK OPERATIONAL ACTIONS BAR --- */}
           <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -653,16 +549,6 @@ function Overview() {
               </Link>
             </Button>
 
-            <Button
-              variant="outline"
-              onClick={handleTriggerCron}
-              className="rounded-none border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold text-xs py-2 px-3.5 transition-all shadow-xs cursor-pointer flex items-center gap-2"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 text-emerald-500 ${isCheckingCron ? "animate-spin" : ""}`}
-              />
-              <span>Trigger Market Prediction Cron</span>
-            </Button>
 
             <Button
               variant="outline"
@@ -680,16 +566,13 @@ function Overview() {
               title="Registered Users"
               value={data.users.total}
               detail={`${data.users.approved} approved accounts active`}
-              trend={{ text: "+12.4% MoM", positive: true }}
-              sparkline={[42, 55, 62, 59, 70, 85, 94]}
               variant="cyan"
             />
             <Metric
               title="Awaiting Approval"
               value={data.users.pending}
               detail="Applications needing decision"
-              trend={{ text: "Action Needed", positive: false }}
-              sparkline={[8, 12, 10, 14, 9, 7, 5]}
+              trend={data.users.pending > 0 ? { text: "Action Needed", positive: false } : undefined}
               variant="amber"
               icon={Clock}
             />
@@ -697,8 +580,6 @@ function Overview() {
               title="Background Checks"
               value={data.backgroundChecks.complete}
               detail={`${data.backgroundChecks.missing} pending report generation`}
-              trend={{ text: "98.2% Accurate", positive: true }}
-              sparkline={[15, 20, 24, 28, 30, 29, 31]}
               variant="emerald"
               icon={ShieldCheck}
             />
@@ -706,15 +587,13 @@ function Overview() {
               title="Active Agent Runs"
               value={data.agents.active}
               detail={`Within latest ${data.agents.sampleSize} execution logs`}
-              trend={{ text: "Nominal", positive: true }}
-              sparkline={[10, 5, 12, 8, 4, 2, 0]}
               variant="blue"
               icon={Activity}
             />
           </div>
 
           {/* --- SECTION 4: TWO COLUMN MAIN COCKPIT --- */}
-          <div className="grid xl:grid-cols-[1.4fr_1fr] gap-6 mb-8">
+          <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-6 mb-8">
             {/* Left Card: Needs Attention Action Queue */}
             <Card className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0c1424] border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-5">
               <div>
@@ -809,11 +688,11 @@ function Overview() {
                     <span>Directory Validation Status</span>
                   </h2>
                   <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/50">
-                    SOC-2 Type II
+                    Live counts
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Real-time ratio of approved vs. rejected credentials.
+                  Approved, rejected and suspended accounts, counted from the user records.
                 </p>
               </div>
 
@@ -878,90 +757,40 @@ function Overview() {
                       : `${data.averageApprovalHours.toFixed(1)} hours`}
                   </p>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-md">
-                  Benchmark
-                </span>
-              </div>
-
-              {/* SHA-256 block provenance hash seed with copy */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
-                <span className="truncate max-w-[220px]">
-                  Audit Block: <span className="text-cyan-600 dark:text-cyan-400 font-bold">0x4f92...a81c</span>
-                </span>
-                <button
-                  onClick={handleCopyHash}
-                  className="hover:text-cyan-500 p-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
-                  title="Copy SHA-256 Block Hash"
-                >
-                  {copiedHash ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span className="text-[10px]">{copiedHash ? "Copied" : "Copy"}</span>
-                </button>
               </div>
             </Card>
           </div>
 
-          {/* --- SECTION 5: REAL-TIME CRYPTOGRAPHIC ACTIVITY STREAM --- */}
+          {/* --- SECTION 5: RECENT ADMINISTRATOR ACTIVITY (read from the audit log) --- */}
           <Card className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-[#0c1424] border border-slate-200/90 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-cyan-500" />
-                  <span>Live Cryptographic Activity Stream</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Real-time verifiable ledger events across background reports, prediction audits, and dealroom settlements.
-                </p>
-              </div>
-
-              {/* Filter pills */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-xs font-mono">
-                {(["all", "diligence", "signals", "security"] as const).map((filter) => (
-                  <button
-                    key={filter}
-                    onClick={() => setStreamFilter(filter)}
-                    className={`px-3 py-1 rounded-none capitalize transition-all cursor-pointer ${
-                      streamFilter === filter
-                        ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 font-bold shadow-2xs"
-                        : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                    }`}
-                  >
-                    {filter}
-                  </button>
+            <div className="mb-5">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Activity className="h-4 w-4 text-cyan-500" />
+                <span>Recent Administrator Activity</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                The latest 10 entries from the audit log. The full log is on the Reports &amp; Audit page.
+              </p>
+            </div>
+            {audit.error ? (
+              <p className="text-xs text-amber-600">Could not load the audit log: {audit.error}</p>
+            ) : audit.loading ? (
+              <p className="text-xs text-slate-500">Loading…</p>
+            ) : recentEvents.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">No administrator activity has been recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono text-xs">
+                {recentEvents.map((ev) => (
+                  <div key={ev.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">{eventTitle(ev.action)}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5 break-words">By {ev.actorName || "System"}</p>
+                    </div>
+                    <span className="text-[11px] text-slate-400 shrink-0">{ev.createdAt ? new Date(ev.createdAt).toLocaleString() : ""}</span>
+                  </div>
                 ))}
               </div>
-            </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono text-xs">
-              {filteredActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/50 dark:hover:bg-slate-900/30 px-2 rounded-lg transition-colors"
-                >
-                  <div className="flex items-start sm:items-center gap-3">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-1.5 sm:mt-0 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
-                        {act.title}
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">
-                        {act.detail}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                    <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] border ${act.tagColor}`}>
-                      {act.tag}
-                    </span>
-                    <span className="text-[11px] text-slate-400">{act.timestamp}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            )}
           </Card>
         </>
       )}
@@ -1012,8 +841,9 @@ function UserDetail({
   async function act(name: string, fn: () => Promise<unknown>) {
     setBusy(name);
     try {
-      await fn();
-      toast.success("Changes saved successfully.");
+      const result = (await fn()) as { pending?: boolean; message?: string } | undefined;
+      if (result?.pending) toast.info(result.message || "Request recorded. A second super admin must approve it.");
+      else toast.success("Changes saved successfully.");
       refresh();
       onChanged();
     } catch (e) {
@@ -1122,21 +952,11 @@ function UserDetail({
               {data?.user?.status === "pending" && adminCan(user, "reviews") && (
                 <Button
                   size="sm"
-                  disabled={!!busy}
-                  onClick={() =>
-                    act("approve", () =>
-                      updateUserApproval("", id, {
-                        status: "approved",
-                        approvedRoles: roles.length ? roles : (data.user.requestedRoles.length ? data.user.requestedRoles : ["advisor"]),
-                        adminNotes: notes || "Approved via Dossier quick action",
-                        rejectionReason: "",
-                      }),
-                    )
-                  }
+                  onClick={() => navigate(`/admin/reviews?user=${id}`)}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-md shadow-emerald-950/50"
                 >
                   <UserCheck className="h-3.5 w-3.5 mr-1.5" />
-                  Approve Account
+                  Review & Approve
                 </Button>
               )}
 
@@ -1558,7 +1378,7 @@ function UserDetail({
                         ) : (
                           <p className="text-xs text-emerald-400 flex items-center gap-1.5 pt-2">
                             <CheckCircle2 className="h-4 w-4" />
-                            Zero sanctions, adverse media, or fraud anomalies detected.
+                            No red flags were reported by the web research. This is not a sanctions or criminal-record screening.
                           </p>
                         )}
                       </div>
@@ -1647,6 +1467,7 @@ function UserDetail({
                         <Button
                           disabled={!!busy || !roles.length}
                           onClick={() =>
+                            data.user.status !== "approved" ? navigate(`/admin/reviews?user=${id}`) :
                             act("approve", () =>
                               updateUserApproval("", id, {
                                 status: "approved",
@@ -1659,7 +1480,7 @@ function UserDetail({
                           className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs"
                         >
                           <UserCheck className="h-4 w-4 mr-1.5" />
-                          Approve Account Access
+                          {data.user.status === "approved" ? "Save Account Access" : "Review & Approve"}
                         </Button>
                         <Button
                           variant="destructive"
@@ -1875,6 +1696,7 @@ function UserRoles({ user }: { user: AuthUser }) {
 }
 
 function UsersPage() {
+  const navigate = useNavigate();
   const { data, error, loading, refresh } = useData("/users");
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
@@ -1949,41 +1771,6 @@ function UsersPage() {
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
-
-  // Batch actions execution
-  async function handleBulkApprove() {
-    const targets = (data?.users || []).filter(
-      (u: AuthUser) => selectedIds.includes(u.id) && u.status !== "approved",
-    );
-    if (!targets.length) {
-      toast.info("None of the selected accounts are pending approval.");
-      return;
-    }
-    setBulkBusy(true);
-    let count = 0;
-    try {
-      for (const u of targets) {
-        await updateUserApproval("", u.id, {
-          status: "approved",
-          approvedRoles: u.approvedRoles.length
-            ? u.approvedRoles
-            : u.requestedRoles.length
-            ? u.requestedRoles
-            : ["advisor"],
-          adminNotes: "Bulk approved via Admin Console",
-          rejectionReason: "",
-        });
-        count++;
-      }
-      toast.success(`Successfully approved ${count} account${count > 1 ? "s" : ""}.`);
-      setSelectedIds([]);
-      refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error during bulk approval.");
-    } finally {
-      setBulkBusy(false);
-    }
-  }
 
   async function handleBulkSuspend() {
     const targets = (data?.users || []).filter(
@@ -2189,16 +1976,6 @@ function UsersPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  disabled={bulkBusy}
-                  onClick={handleBulkApprove}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs h-8 shadow-sm"
-                >
-                  <UserCheck className="h-3.5 w-3.5 mr-1.5" />
-                  Bulk Approve
-                </Button>
-
                 <Button
                   size="sm"
                   variant="outline"
@@ -2424,28 +2201,13 @@ function UsersPage() {
                               {u.status === "pending" && (
                                 <Button
                                   size="sm"
-                                  onClick={async (e) => {
+                                  onClick={(e) => {
                                     e.stopPropagation();
-                                    try {
-                                      await updateUserApproval("", u.id, {
-                                        status: "approved",
-                                        approvedRoles: u.approvedRoles.length
-                                          ? u.approvedRoles
-                                          : u.requestedRoles.length
-                                          ? u.requestedRoles
-                                          : ["advisor"],
-                                        adminNotes: "Quick approved from directory table",
-                                        rejectionReason: "",
-                                      });
-                                      toast.success(`Approved ${u.fullName}`);
-                                      refresh();
-                                    } catch (err) {
-                                      toast.error("Could not approve user.");
-                                    }
+                                    navigate(`/admin/reviews?user=${u.id}`);
                                   }}
                                   className="h-7 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
                                 >
-                                  Approve
+                                  Review
                                 </Button>
                               )}
                               <Button
@@ -2556,7 +2318,7 @@ function UsersPage() {
       {selected && (
         <UserDetail
           id={selected}
-          onClose={() => setSelected("")}
+          onClose={() => { setSelected(""); setParams({}, { replace: true }); }}
           onChanged={refresh}
         />
       )}
@@ -2637,6 +2399,14 @@ function ApplicantEvidenceInspector({
       toast.error("Please grant at least one account role.");
       return;
     }
+    if (!(checklist.identity && checklist.regulatory && checklist.trackRecord)) {
+      toast.error("Tick all three compliance checks (identity, regulatory, track record) before approving.");
+      return;
+    }
+    if (!data?.verification && adjudicationNotes.trim().length < 10) {
+      toast.error("No background check has been run for this applicant. Add a note (at least 10 characters) explaining how you verified them.");
+      return;
+    }
     const checksPassed = [
       checklist.identity && "Identity✓",
       checklist.regulatory && "Regulatory✓",
@@ -2659,6 +2429,7 @@ function ApplicantEvidenceInspector({
         approvedRoles: grantedRoles,
         adminNotes: finalNotes,
         rejectionReason: "",
+        complianceChecks: checklist,
       });
       await mutate("review.update", id, {
         state: "resolved",
@@ -3111,9 +2882,11 @@ function ApplicantEvidenceInspector({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-emerald-400 flex items-center gap-1.5 py-1">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Zero sanctions, criminal history, or adverse regulatory hits detected.
+                    <p className={`${data.verification ? "text-emerald-400" : "text-amber-400"} flex items-center gap-1.5 py-1`}>
+                      {data.verification ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+                      {data.verification
+                        ? "No red flags were reported by the web research. This is not a sanctions or criminal-record screening."
+                        : "Not checked yet. No web research has been run for this applicant, and the platform does not run sanctions or criminal-record screening."}
                     </p>
                   )}
                 </div>
@@ -3250,7 +3023,8 @@ function ApplicantEvidenceInspector({
 
               <Button
                 size="sm"
-                disabled={!!busy || !grantedRoles.length}
+                disabled={!!busy || !grantedRoles.length || !(checklist.identity && checklist.regulatory && checklist.trackRecord)}
+                title={checklist.identity && checklist.regulatory && checklist.trackRecord ? undefined : "Tick all three compliance checks to approve"}
                 onClick={handleApproveWithStamp}
                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs h-9 shadow-md shadow-emerald-950/40"
               >
@@ -3271,7 +3045,8 @@ function ReviewsPage() {
     [setupError, setSetupError] = useState(""),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
-    [selected, setSelected] = useState("");
+    [params, setParams] = useSearchParams(),
+    [selected, setSelected] = useState(params.get("user") || "");
 
   useEffect(() => {
     let active = true;
@@ -3508,34 +3283,6 @@ function ReviewsPage() {
                   label: "Action",
                   render: (u) => (
                     <div className="flex items-center gap-2">
-                      {u.report?.recommendation === "accept" && u.status === "pending" && (
-                        <Button
-                          size="sm"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            try {
-                              await updateUserApproval("", u.id, {
-                                status: "approved",
-                                approvedRoles: u.approvedRoles.length ? u.approvedRoles : (u.requestedRoles.length ? u.requestedRoles : ["advisor"]),
-                                adminNotes: "Fast-track approved via AI Diligence clear stamp",
-                                rejectionReason: "",
-                              });
-                              await mutate("review.update", u.id, {
-                                state: "resolved",
-                                notes: "Fast-track approved via AI clear recommendation",
-                                assignedTo: u.review?.assignedTo || null,
-                              });
-                              toast.success(`Fast-track approved ${u.fullName}`);
-                              refresh();
-                            } catch (err) {
-                              toast.error("Could not fast-track approve.");
-                            }
-                          }}
-                          className="h-7 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
-                        >
-                          Quick Approve
-                        </Button>
-                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -4106,8 +3853,10 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
       (sum: number, p: any) => sum + (Number(p.amount) || 0),
       0,
     );
-    const platformFee = grossVolume * 0.05;
-    const netDisbursed = grossVolume * 0.95;
+    // The configured platform fee (server setting), not a fixed assumption.
+    const feeRate = (Number(data?.platformFeePercent) || 0) / 100;
+    const platformFee = grossVolume * feeRate;
+    const netDisbursed = grossVolume - platformFee;
 
     const escrowPendingRecords = rawPayments.filter(
       (p: any) =>
@@ -4132,14 +3881,14 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
       failedCount: rawPayments.filter((p: any) => p.status === "failed").length,
       refundedCount: rawPayments.filter((p: any) => p.status === "refunded").length,
     };
-  }, [rawPayments]);
+  }, [rawPayments, data?.platformFeePercent]);
 
   // 1-Click Accounting & Tax CSV Ledger Export
   const downloadAccountingLedger = () => {
     const ledgerRows = rows.map((p: any) => {
       const gross = Number(p.amount) || 0;
-      const fee = gross * 0.05;
-      const net = gross * 0.95;
+      const fee = gross * ((Number(data?.platformFeePercent) || 0) / 100);
+      const net = gross - fee;
       return {
         Transaction_ID: p.id,
         Client_Name: p.userName,
@@ -4175,13 +3924,15 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
       ) : (
         <Heading
           title="Financial Settlements & Payments"
-          description="Gross transaction volume, 5% platform take-rate, fractional CFO milestone escrow, and GAAP accounting exports."
+          description="Transaction volume, platform fee, advisor payouts and accounting exports."
         >
           <Refresh onClick={refresh} />
         </Heading>
       )}
 
       <Notice error={error} loading={loading} />
+
+      {!report && <PayoutsPanel />}
 
       {data && (
         <div className="space-y-6">
@@ -4193,20 +3944,18 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`}
-              trend="+18.4% MoM"
-              theme="cyan"
+              variant="cyan"
               detail={`${financials.completedCount} settled transactions`}
               icon={DollarSign}
             />
 
             <Metric
-              title="Platform Take-Rate (5%)"
+              title={`Platform Take-Rate (${Number(data?.platformFeePercent) || 0}%)`}
               value={`$${financials.platformFee.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`}
-              trend="5.00% Net Fee"
-              theme="emerald"
+              variant="emerald"
               detail="Corporate platform revenue"
               icon={TrendingUp}
             />
@@ -4217,20 +3966,19 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`}
-              trend={`${financials.escrowCount} Protected`}
-              theme="amber"
+              trend={{ text: `${financials.escrowCount} Protected` }}
+              variant="amber"
               detail="Fractional CFO Retainer Vault"
               icon={Lock}
             />
 
             <Metric
-              title="Net Disbursed Payouts (95%)"
+              title={`Net Disbursed Payouts (${(100 - (Number(data?.platformFeePercent) || 0)).toFixed(2).replace(/\.00$/, "")}%)`}
               value={`$${financials.netDisbursed.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}`}
-              trend="95.00% Disbursed"
-              theme="blue"
+              variant="blue"
               detail="Disbursed to validated advisors"
               icon={CreditCard}
             />
@@ -4617,6 +4365,8 @@ function SettingsPage() {
 
       <Notice error={error} loading={loading} />
 
+      <RoleRequestsPanel />
+
       {draft && !loading && (
         <div className="space-y-6">
           {/* Security Posture Cockpit Bar */}
@@ -4633,7 +4383,7 @@ function SettingsPage() {
                 Institutional Guardrails
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                Dual-review audit & cryptographic checks enabled
+                Super-admin changes need a second admin's approval
               </p>
             </div>
 
@@ -4642,11 +4392,11 @@ function SettingsPage() {
                 <span className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">Audit Ledger</span>
                 <span className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-400 font-medium">
                   <ShieldCheck className="h-3.5 w-3.5 text-cyan-500" />
-                  SHA-256 Verified
+                  Audit Trail
                 </span>
               </div>
               <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Immutable Event Stream
+                Admin Activity Log
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono">
                 All configuration changes recorded to reports & audit
@@ -4658,14 +4408,14 @@ function SettingsPage() {
                 <span className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">Environment</span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-indigo-400 font-semibold">
                   <Server className="h-3 w-3" />
-                  TLS 1.3 / AES-256
+                  Hosting Settings
                 </span>
               </div>
               <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Production Cluster
+                Deployment
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                Synchronized across all cluster nodes
+                Encryption and uptime are set by the hosting provider
               </p>
             </div>
           </div>
@@ -4896,9 +4646,9 @@ function AccountPage() {
       </section>
 
       {/* Main 2-Column Profile & Security Grid */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Account Details & Permissions */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="min-w-0 lg:col-span-7 space-y-6">
           <Card className="p-6 rounded-none border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center border border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
@@ -4995,7 +4745,7 @@ function AccountPage() {
         </div>
 
         {/* Right Column: 2FA Security */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <AdminSecurity />
         </div>
       </div>

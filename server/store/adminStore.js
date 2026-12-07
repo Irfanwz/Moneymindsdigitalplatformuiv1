@@ -35,7 +35,15 @@ export function createAdminStore(client = null, data = {}) {
   let settings = { ...DEFAULT_ADMIN_SETTINGS };
   const audits = [],
     reviews = [],
-    moderation = [];
+    moderation = [],
+    roleRequests = [];
+  const REQUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  async function lookupUser(id) {
+    if (!client) return data.users.find((u) => u.id === id) || null;
+    const { data: row, error } = await client.from("platform_users").select("id,full_name,status,is_admin,admin_role,is_suspended").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return row ? { id: row.id, fullName: row.full_name, status: row.status, isAdmin: row.is_admin, adminRole: row.admin_role, isSuspended: row.is_suspended } : null;
+  }
   async function rows(table, query = (q) => q) {
     const output = [];
     for (let offset = 0; ; offset += 500) {
@@ -64,6 +72,16 @@ export function createAdminStore(client = null, data = {}) {
       if (error) throw error;
       const saved = row ? JSON.parse(row.value) : {};
       return { ...DEFAULT_ADMIN_SETTINGS, ...saved };
+    },
+    // Append-only audit record for non-console events (consent, AI settings, payouts...).
+    async recordAuditEvent({ actorId, actorName, action, targetId, details = {} }) {
+      const row = { actor_id: actorId ?? null, actor_name: actorName || "System", action, target_id: String(targetId ?? ""), details };
+      if (client) {
+        const { error } = await client.from("admin_audit_events").insert(row);
+        if (error) throw error;
+        return;
+      }
+      audits.push({ id: randomUUID(), actorId: actorId ?? null, actorName: row.actor_name, action, targetId: row.target_id, details: structuredClone(details), createdAt: new Date().toISOString() });
     },
     async listAdminAudit() {
       if (!client) return structuredClone(audits).reverse();
@@ -110,6 +128,52 @@ export function createAdminStore(client = null, data = {}) {
       return structuredClone(
         groups.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       );
+    },
+    // ---- Maker-checker: granting super-admin rights needs a second super admin ----
+    async createAdminRoleRequest(requestedBy, targetId, role) {
+      if (role !== "super_admin") fail("Only super-admin grants need a second approver.");
+      if (requestedBy === targetId) fail("You cannot request administrator access for yourself.", 403);
+      const target = await lookupUser(targetId);
+      if (!target) fail("User not found.", 404);
+      if (target.status !== "approved" || target.isSuspended) fail("Approve and reactivate the account first.");
+      if (target.isAdmin && (target.adminRole || "super_admin") === "super_admin") fail("This user is already a super admin.", 409);
+      const row = { id: randomUUID(), requestedBy, targetId, role, status: "pending", decidedBy: null, note: "", createdAt: new Date().toISOString(), decidedAt: null };
+      if (client) {
+        const { data: saved, error } = await client.from("admin_role_requests").insert({ id: row.id, requested_by: requestedBy, target_id: targetId, role, status: "pending" }).select("*").single();
+        if (error) {
+          if (error.code === "23505") fail("A request for this user is already waiting for approval.", 409);
+          throw error;
+        }
+        await api.recordAuditEvent({ actorId: requestedBy, actorName: (await lookupUser(requestedBy))?.fullName, action: "admin_role_request.created", targetId, details: { requestId: saved.id, role } });
+        return camel(saved);
+      }
+      if (roleRequests.some((r) => r.targetId === targetId && r.status === "pending")) fail("A request for this user is already waiting for approval.", 409);
+      roleRequests.push(row);
+      await api.recordAuditEvent({ actorId: requestedBy, actorName: (await lookupUser(requestedBy))?.fullName, action: "admin_role_request.created", targetId, details: { requestId: row.id, role } });
+      return { ...row };
+    },
+    async listAdminRoleRequests() {
+      const list = client ? await rows("admin_role_requests") : structuredClone(roleRequests);
+      return list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    },
+    async decideAdminRoleRequest(requestId, deciderId, decision, note = "") {
+      if (!["approved", "rejected"].includes(decision)) fail("Decision must be approved or rejected.");
+      if (typeof note !== "string" || note.length > 2000) fail("Notes must be text of 2,000 characters or less.");
+      const request = (await api.listAdminRoleRequests()).find((r) => r.id === requestId);
+      if (!request) fail("Request not found.", 404);
+      if (request.status !== "pending") fail("This request has already been decided.", 409);
+      if (request.requestedBy === deciderId) fail("A different super admin must review this request.", 403);
+      const decider = await lookupUser(deciderId);
+      if (!decider?.isAdmin || decider.isSuspended || (decider.adminRole || "super_admin") !== "super_admin") fail("Only a super admin can decide this request.", 403);
+      if (Date.now() - Date.parse(request.createdAt) > REQUEST_TTL_MS) fail("This request has expired. Submit a new one.", 409);
+      if (decision === "approved") await api.adminMutate(deciderId, "user.admin_role", request.targetId, { role: request.role });
+      const decidedAt = new Date().toISOString();
+      if (client) {
+        const { error } = await client.from("admin_role_requests").update({ status: decision, decided_by: deciderId, note, decided_at: decidedAt }).eq("id", requestId).eq("status", "pending");
+        if (error) throw error;
+      } else Object.assign(roleRequests.find((r) => r.id === requestId), { status: decision, decidedBy: deciderId, note, decidedAt });
+      await api.recordAuditEvent({ actorId: deciderId, actorName: decider.fullName, action: `admin_role_request.${decision}`, targetId: request.targetId, details: { requestId, requestedBy: request.requestedBy, role: request.role, note } });
+      return { ...request, status: decision, decidedBy: deciderId, note, decidedAt };
     },
     async adminMutate(actorId, action, targetId, payload) {
       if (!ADMIN_ACTION_PERMISSIONS[action]) fail("Unknown admin action.");

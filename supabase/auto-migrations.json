@@ -11,6 +11,8 @@
     "20261104182053_agent_token_usage.sql",
     "20261107210009_protect_prediction_history.sql",
     "20261110100000_ai_provider_config.sql",
-    "20261110182915_ai_settings_gemini.sql"
+    "20261110182915_ai_settings_gemini.sql",
+    "20261202090000_qa_remediation.sql",
+    "20261207090000_lock_down_public_tables.sql"
   ]
 }

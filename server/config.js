@@ -17,6 +17,10 @@ export const config = {
   adminName: process.env.ADMIN_NAME ?? "Platform Admin",
   // Only an explicit false disables the factor; unset/invalid values keep it on.
   twoFactorEnabled: process.env.TWO_FACTOR_ENABLED?.trim().toLowerCase() !== "false",
+  // Administrators must have an authenticator app enrolled before the console works.
+  // On by default everywhere except automated tests; set ADMIN_2FA_REQUIRED=false only for local development.
+  adminTwoFactorRequired: process.env.ADMIN_2FA_REQUIRED?.trim().toLowerCase() === "true"
+    || (process.env.ADMIN_2FA_REQUIRED?.trim().toLowerCase() !== "false" && process.env.NODE_ENV !== "test"),
   // Set EMAIL_OTP_ENABLED=false in .env to skip email OTP during local development.
   emailOtpEnabled: process.env.EMAIL_OTP_ENABLED?.trim().toLowerCase() !== "false",
   supabaseUrl: process.env.SUPABASE_URL ?? "",
@@ -45,6 +49,16 @@ export const config = {
   coingeckoApiKey: process.env.COINGECKO_API_KEY ?? "",
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY ?? "",
   finnhubApiKey: process.env.FINNHUB_API_KEY ?? "",
+  // Billing
+  paymentCurrency: (process.env.PAYMENT_CURRENCY ?? "USD").trim().toUpperCase() === "CAD" ? "CAD" : "USD",
+  subscriptionPeriodDays: toNumber(process.env.SUBSCRIPTION_PERIOD_DAYS, 30),
+  renewalWindowDays: toNumber(process.env.SUBSCRIPTION_RENEWAL_WINDOW_DAYS, 7),
+  platformFeePercent: Math.min(100, Math.max(0, Number(process.env.PLATFORM_FEE_PERCENT ?? 0) || 0)),
+  payoutMinimum: Math.max(0, Number(process.env.PAYOUT_MINIMUM ?? 50) || 0),
+  // Monitoring: POST a redacted JSON alert to this URL on every unhandled server error.
+  errorAlertWebhookUrl: process.env.ERROR_ALERT_WEBHOOK_URL ?? "",
+  verificationBucket: process.env.VERIFICATION_BUCKET ?? "verification-documents",
+  termsVersion: process.env.TERMS_VERSION ?? "2026-12",
 };
 
 export const isSupabaseConfigured =

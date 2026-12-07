@@ -25,7 +25,14 @@ export function createAiConfigRouter(store) {
   router.put("/",async(req,res,next)=>{
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({message:"Invalid AI settings. Use valid model names, keys, and nonnegative whole token limits; no limit must be null."});
-    try { res.json({message:"AI configuration saved.",config:await saveAiConfig(parsed.data,req.auth.userId)}); }
+    try {
+      const saved = await saveAiConfig(parsed.data,req.auth.userId);
+      // History of who changed which setting and when. Secret values are never recorded, only that a key changed.
+      const secret = name => /key/i.test(name);
+      const details = Object.fromEntries(Object.entries(parsed.data).map(([name,value])=>[name, secret(name) ? (value === "__CLEAR__" ? "cleared" : "replaced") : value]));
+      await store.recordAuditEvent?.({actorId:req.auth.userId,actorName:req.currentUser?.fullName,action:"ai_config.update",targetId:"ai_provider_config",details:{changed:details}}).catch(()=>{});
+      res.json({message:"AI configuration saved.",config:saved});
+    }
     catch(error) { next(error); }
   });
   return router;

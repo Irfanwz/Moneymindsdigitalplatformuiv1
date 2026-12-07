@@ -1,49 +1,51 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
-import { LandingPage } from "@/app/components/LandingPage";
-import { LoginPage } from "@/app/components/LoginPage";
-import { ProfileApplicationPage } from "@/app/components/ProfileApplicationPage";
-import { RoleSelectionPage } from "@/app/components/RoleSelectionPage";
-import { StartupDashboard } from "@/app/components/dashboards/StartupDashboard";
-import { InvestorDashboard } from "@/app/components/dashboards/InvestorDashboard";
-import { AdvisorDashboard } from "@/app/components/dashboards/AdvisorDashboard";
-import { StartupAnalytics } from "@/app/components/dashboards/StartupAnalytics";
-import { InvestorAnalytics } from "@/app/components/dashboards/InvestorAnalytics";
-import { AdvisorAnalytics } from "@/app/components/dashboards/AdvisorAnalytics";
-import { StartupProfile } from "@/app/components/profiles/StartupProfile";
-import { InvestorProfile } from "@/app/components/profiles/InvestorProfile";
-import { AdvisorProfile } from "@/app/components/profiles/AdvisorProfile";
-import { StartupEditProfile } from "@/app/components/profiles/StartupEditProfile";
-import { InvestorEditProfile } from "@/app/components/profiles/InvestorEditProfile";
-import { AdvisorEditProfile } from "@/app/components/profiles/AdvisorEditProfile";
-import { FindAdvisorsPage } from "@/app/components/FindAdvisorsPage";
-import { AdvisorGroupsPage } from "@/app/components/advisor/AdvisorGroupsPage";
-import { CreatePostSignalPage } from "@/app/components/advisor/CreatePostSignalPage";
-import { AIAgentsPage } from "@/app/components/investor/AIAgentsPage";
-import { AgentInsightsPage } from "@/app/components/investor/AgentInsightsPage";
-import { AgentActivityPage } from "@/app/components/agents/AgentActivityPage";
-import { AdvisorTrainingsPage } from "@/app/components/advisor/AdvisorTrainingsPage";
-import { AdvisorSessionsPage } from "@/app/components/advisor/AdvisorSessionsPage";
-import { TrainingMarketplace } from "@/app/components/shared/TrainingMarketplace";
-import { TrainingDetailPage } from "@/app/components/shared/TrainingDetailPage";
-import { ForgotPasswordPage } from "@/app/components/ForgotPasswordPage";
-import { ResetPasswordPage } from "@/app/components/ResetPasswordPage";
-import { PublicAdvisorProfile } from "@/app/components/profiles/PublicAdvisorProfile";
-import { PublicStartupProfile } from "@/app/components/profiles/PublicStartupProfile";
-import { BrowseGroupsPage } from "@/app/components/shared/BrowseGroupsPage";
-import { PredictionHistoryPage } from "@/app/components/signals/PredictionHistoryPage";
-import { VerificationUploadPage } from "@/app/components/verification/VerificationUploadPage";
-import { CredibilityScorePage } from "@/app/components/credibility/CredibilityScorePage";
+const LandingPage = lazy(() => import("@/app/components/LandingPage").then((m) => ({ default: m.LandingPage })));
+const LoginPage = lazy(() => import("@/app/components/LoginPage").then((m) => ({ default: m.LoginPage })));
+const ProfileApplicationPage = lazy(() => import("@/app/components/ProfileApplicationPage").then((m) => ({ default: m.ProfileApplicationPage })));
+const RoleSelectionPage = lazy(() => import("@/app/components/RoleSelectionPage").then((m) => ({ default: m.RoleSelectionPage })));
+const StartupDashboard = lazy(() => import("@/app/components/dashboards/StartupDashboard").then((m) => ({ default: m.StartupDashboard })));
+const InvestorDashboard = lazy(() => import("@/app/components/dashboards/InvestorDashboard").then((m) => ({ default: m.InvestorDashboard })));
+const AdvisorDashboard = lazy(() => import("@/app/components/dashboards/AdvisorDashboard").then((m) => ({ default: m.AdvisorDashboard })));
+const StartupAnalytics = lazy(() => import("@/app/components/dashboards/StartupAnalytics").then((m) => ({ default: m.StartupAnalytics })));
+const InvestorAnalytics = lazy(() => import("@/app/components/dashboards/InvestorAnalytics").then((m) => ({ default: m.InvestorAnalytics })));
+const AdvisorAnalytics = lazy(() => import("@/app/components/dashboards/AdvisorAnalytics").then((m) => ({ default: m.AdvisorAnalytics })));
+const AdvisorEarningsPage = lazy(() => import("@/app/components/advisor/AdvisorEarningsPage").then((m) => ({ default: m.AdvisorEarningsPage })));
+const StartupProfile = lazy(() => import("@/app/components/profiles/StartupProfile").then((m) => ({ default: m.StartupProfile })));
+const InvestorProfile = lazy(() => import("@/app/components/profiles/InvestorProfile").then((m) => ({ default: m.InvestorProfile })));
+const AdvisorProfile = lazy(() => import("@/app/components/profiles/AdvisorProfile").then((m) => ({ default: m.AdvisorProfile })));
+const StartupEditProfile = lazy(() => import("@/app/components/profiles/StartupEditProfile").then((m) => ({ default: m.StartupEditProfile })));
+const InvestorEditProfile = lazy(() => import("@/app/components/profiles/InvestorEditProfile").then((m) => ({ default: m.InvestorEditProfile })));
+const AdvisorEditProfile = lazy(() => import("@/app/components/profiles/AdvisorEditProfile").then((m) => ({ default: m.AdvisorEditProfile })));
+const FindAdvisorsPage = lazy(() => import("@/app/components/FindAdvisorsPage").then((m) => ({ default: m.FindAdvisorsPage })));
+const AdvisorGroupsPage = lazy(() => import("@/app/components/advisor/AdvisorGroupsPage").then((m) => ({ default: m.AdvisorGroupsPage })));
+const CreatePostSignalPage = lazy(() => import("@/app/components/advisor/CreatePostSignalPage").then((m) => ({ default: m.CreatePostSignalPage })));
+const AIAgentsPage = lazy(() => import("@/app/components/investor/AIAgentsPage").then((m) => ({ default: m.AIAgentsPage })));
+const AgentInsightsPage = lazy(() => import("@/app/components/investor/AgentInsightsPage").then((m) => ({ default: m.AgentInsightsPage })));
+const AgentActivityPage = lazy(() => import("@/app/components/agents/AgentActivityPage").then((m) => ({ default: m.AgentActivityPage })));
+const AdvisorTrainingsPage = lazy(() => import("@/app/components/advisor/AdvisorTrainingsPage").then((m) => ({ default: m.AdvisorTrainingsPage })));
+const AdvisorSessionsPage = lazy(() => import("@/app/components/advisor/AdvisorSessionsPage").then((m) => ({ default: m.AdvisorSessionsPage })));
+const TrainingMarketplace = lazy(() => import("@/app/components/shared/TrainingMarketplace").then((m) => ({ default: m.TrainingMarketplace })));
+const TrainingDetailPage = lazy(() => import("@/app/components/shared/TrainingDetailPage").then((m) => ({ default: m.TrainingDetailPage })));
+const ForgotPasswordPage = lazy(() => import("@/app/components/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("@/app/components/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+const PublicAdvisorProfile = lazy(() => import("@/app/components/profiles/PublicAdvisorProfile").then((m) => ({ default: m.PublicAdvisorProfile })));
+const PublicStartupProfile = lazy(() => import("@/app/components/profiles/PublicStartupProfile").then((m) => ({ default: m.PublicStartupProfile })));
+const BrowseGroupsPage = lazy(() => import("@/app/components/shared/BrowseGroupsPage").then((m) => ({ default: m.BrowseGroupsPage })));
+const PredictionHistoryPage = lazy(() => import("@/app/components/signals/PredictionHistoryPage").then((m) => ({ default: m.PredictionHistoryPage })));
+const VerificationUploadPage = lazy(() => import("@/app/components/verification/VerificationUploadPage").then((m) => ({ default: m.VerificationUploadPage })));
+const CredibilityScorePage = lazy(() => import("@/app/components/credibility/CredibilityScorePage").then((m) => ({ default: m.CredibilityScorePage })));
 import { DashboardLayout } from "@/app/components/DashboardLayout";
 import { AuthProvider, useAuth } from "@/app/contexts/AuthContext";
 import { ThemeProvider } from "@/app/contexts/ThemeContext";
 import { RequireAdmin, RequireRole, RequireSignedIn } from "@/app/components/auth/RouteGuards";
 import { Toaster } from "@/app/components/ui/sonner";
-import { AdminConsole } from '@/app/components/admin/AdminConsole';
-import { PaymentComplete } from '@/app/components/shared/PaymentComplete';
-import { BlogDetailPage } from '@/app/components/blog/BlogDetailPage';
-import { PrivacyPolicyPage } from "@/app/components/legal/PrivacyPolicyPage";
-import { TermsOfAdvisoryPage } from "@/app/components/legal/TermsOfAdvisoryPage";
-import { SecurityDisclosuresPage } from "@/app/components/legal/SecurityDisclosuresPage";
+const AdminConsole = lazy(() => import("@/app/components/admin/AdminConsole").then((m) => ({ default: m.AdminConsole })));
+const PaymentComplete = lazy(() => import("@/app/components/shared/PaymentComplete").then((m) => ({ default: m.PaymentComplete })));
+const BlogDetailPage = lazy(() => import("@/app/components/blog/BlogDetailPage").then((m) => ({ default: m.BlogDetailPage })));
+const PrivacyPolicyPage = lazy(() => import("@/app/components/legal/PrivacyPolicyPage").then((m) => ({ default: m.PrivacyPolicyPage })));
+const TermsOfAdvisoryPage = lazy(() => import("@/app/components/legal/TermsOfAdvisoryPage").then((m) => ({ default: m.TermsOfAdvisoryPage })));
+const SecurityDisclosuresPage = lazy(() => import("@/app/components/legal/SecurityDisclosuresPage").then((m) => ({ default: m.SecurityDisclosuresPage })));
 
 function GroupPredictionsRoute() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -63,6 +65,7 @@ export default function App() {
       <AuthProvider>
         <Toaster position="top-right" richColors />
         <BrowserRouter>
+          <Suspense fallback={<div role="status" aria-live="polite" className="min-h-screen grid place-items-center text-sm text-slate-500">Loading…</div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/advisors" element={<FindAdvisorsPage />} />
@@ -111,6 +114,7 @@ export default function App() {
             <Route element={<RequireRole role="advisor" />}>
               <Route path="/advisor/dashboard" element={<AdvisorDashboard />} />
               <Route path="/advisor/analytics" element={<AdvisorAnalytics />} />
+              <Route path="/advisor/earnings" element={<AdvisorEarningsPage />} />
               <Route path="/advisor/profile" element={<AdvisorProfile />} />
               <Route path="/advisor/edit-profile" element={<AdvisorEditProfile />} />
               <Route path="/advisor/sessions" element={<AdvisorSessionsPage />} />
@@ -141,6 +145,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { createAgentStore } from "./agentStore.js";
 import { createAdminStore } from "./adminStore.js";
 import { createCheckoutStore } from './checkoutStore.js';
+import { createBillingStore } from './billingStore.js';
+import { isPaymentActive } from '../billing.js';
 import { createApplicationStore } from './applicationStore.js';
 import { setAiConfigClient } from "../services/aiConfigStore.js";
 
@@ -343,6 +345,7 @@ function mapSignalRow(row) {
     confidenceLevel: row.confidence_level ?? "medium",
     tags: row.tags ?? [],
     notifyMembers: row.notify_members ?? true,
+    conflictDisclosure: row.conflict_disclosure ?? "",
     sentiment: row.sentiment ?? null,
     sentimentConfidence: row.sentiment_confidence ?? null,
     sentimentReasoning: row.sentiment_reasoning ?? null,
@@ -387,6 +390,7 @@ function mapSignalInsert(groupId, advisorId, input) {
     confidence_level: input.confidenceLevel,
     tags: input.tags,
     notify_members: input.notifyMembers,
+    conflict_disclosure: input.conflictDisclosure ?? "",
   };
 }
 
@@ -429,6 +433,21 @@ function mapVerificationRow(row) {
     createdAt: row.created_at,
     completedAt: row.completed_at ?? null,
   };
+}
+
+// Counters are always derived from the real rows, so repeated joins, leaves and
+// removals can never make them drift (idempotent, unlike an increment-only counter).
+async function syncMemberCount(client, groupId) {
+  const { count, error } = await client.from(ADVISOR_GROUP_MEMBERS_TABLE).select("id", { count: "exact", head: true }).eq("group_id", groupId);
+  if (error) throw toStoreError(error);
+  const { error: updateError } = await client.from(ADVISOR_GROUPS_TABLE).update({ member_count: count ?? 0 }).eq("id", groupId);
+  if (updateError) throw toStoreError(updateError);
+}
+async function syncEnrolledCount(client, trainingId) {
+  const { count, error } = await client.from(TRAINING_ENROLLMENTS_TABLE).select("id", { count: "exact", head: true }).eq("training_id", trainingId);
+  if (error) throw toStoreError(error);
+  const { error: updateError } = await client.from(TRAININGS_TABLE).update({ enrolled: count ?? 0 }).eq("id", trainingId);
+  if (updateError) throw toStoreError(updateError);
 }
 
 function toStoreError(error) {
@@ -476,6 +495,7 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
     },
     ...createAgentStore(client),
     ...createCheckoutStore(client),
+    ...createBillingStore(client),
     ...createAdminStore(client),
     async listAllSignals() {
       const rows=[];
@@ -929,15 +949,7 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
         .select("*")
         .single();
       if (error) throw toStoreError(error);
-      // Increment member_count
-      try {
-        await client.rpc("increment_group_member_count", { gid: groupId });
-      } catch (_) {
-        // If RPC doesn't exist, update manually
-        await client.from(ADVISOR_GROUPS_TABLE)
-          .update({ member_count: client.raw("member_count + 1") })
-          .eq("id", groupId);
-      }
+      await syncMemberCount(client, groupId);
       return { id: data.id, groupId: data.group_id, userId: data.user_id, role: data.role, joinedAt: data.joined_at };
     },
 
@@ -948,6 +960,7 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
         .eq("group_id", groupId)
         .eq("user_id", userId);
       if (error) throw toStoreError(error);
+      await syncMemberCount(client, groupId);
       return true;
     },
 
@@ -974,6 +987,7 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
         .eq("group_id", groupId)
         .eq("user_id", userId);
       if (error) throw toStoreError(error);
+      await syncMemberCount(client, groupId);
       return true;
     },
 
@@ -1155,14 +1169,23 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
     },
 
     async enrollInTraining(trainingId, userId) {
-      const { data, error } = await client.from(TRAINING_ENROLLMENTS_TABLE).upsert({ training_id: trainingId, user_id: userId, progress: 0 }, { onConflict: "training_id,user_id" }).select("*").single();
+      const map = (data) => ({ id: data.id, trainingId: data.training_id, userId: data.user_id, progress: data.progress, enrolledAt: data.enrolled_at });
+      // Re-enrolling must never reset a learner's progress: return the existing row untouched.
+      const found = await client.from(TRAINING_ENROLLMENTS_TABLE).select("*").eq("training_id", trainingId).eq("user_id", userId).maybeSingle();
+      if (found.error) throw toStoreError(found.error);
+      if (found.data) return map(found.data);
+      const { error } = await client.from(TRAINING_ENROLLMENTS_TABLE).upsert({ training_id: trainingId, user_id: userId, progress: 0 }, { onConflict: "training_id,user_id", ignoreDuplicates: true });
       if (error) throw toStoreError(error);
-      return { id: data.id, trainingId: data.training_id, userId: data.user_id, progress: data.progress, enrolledAt: data.enrolled_at };
+      const saved = await client.from(TRAINING_ENROLLMENTS_TABLE).select("*").eq("training_id", trainingId).eq("user_id", userId).single();
+      if (saved.error) throw toStoreError(saved.error);
+      await syncEnrolledCount(client, trainingId);
+      return map(saved.data);
     },
 
     async unenrollFromTraining(trainingId, userId) {
       const { error } = await client.from(TRAINING_ENROLLMENTS_TABLE).delete().eq("training_id", trainingId).eq("user_id", userId);
       if (error) throw toStoreError(error);
+      await syncEnrolledCount(client, trainingId);
       return true;
     },
 
@@ -1198,6 +1221,7 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
         confidence_level: input.confidenceLevel,
         tags: input.tags,
         notify_members: input.notifyMembers,
+        conflict_disclosure: input.conflictDisclosure ?? "",
       };
       if(input.resetAnalysis) Object.assign(payload,{"sentiment": null, "sentiment_confidence": null, "sentiment_reasoning": null, "risk_level": null, "risk_reasoning": null, "actionability": null, "actionability_reasoning": null, "analyzed_at": null, "prediction_ticker": null, "prediction_direction": null, "prediction_target_price": null, "prediction_timeframe": null, "prediction_timeframe_days": null, "prediction_check_date": null, "baseline_price": null, "baseline_fetched_at": null, "actual_price": null, "prediction_accuracy": null, "prediction_result": null, "prediction_checked_at": null, "prediction_explanation": null, "entities": [], "sectors": [], "key_points": []});
       const { data, error } = await client.from(ADVISOR_SIGNALS_TABLE).update(payload).eq("id", signalId).select("*").maybeSingle();
@@ -1414,9 +1438,25 @@ export function createSupabaseStore({ supabaseUrl, supabaseServiceRoleKey }) {
     },
 
     async hasActivePayment(userId, itemType, itemId) {
-      const { data, error } = await client.from(PAYMENTS_TABLE).select("id").eq("user_id", userId).eq("item_type", itemType).eq("item_id", itemId).eq("status", "completed").limit(1);
+      const { data, error } = await client.from(PAYMENTS_TABLE).select("id,status,item_type,created_at,period_end").eq("user_id", userId).eq("item_type", itemType).eq("item_id", itemId).eq("status", "completed");
       if (error) throw toStoreError(error);
-      return (data?.length ?? 0) > 0;
+      return (data ?? []).some((r) => isPaymentActive({ status: r.status, itemType: r.item_type, createdAt: r.created_at, periodEnd: r.period_end }));
+    },
+
+    // --- Saved startups (investor watchlist) ---
+    async listSavedStartups(userId) {
+      const { data, error } = await client.from("saved_startups").select("startup_id").eq("user_id", userId).order("created_at", { ascending: false });
+      if (error) throw toStoreError(error);
+      return (data ?? []).map((r) => r.startup_id);
+    },
+    async setSavedStartups(userId, ids, saved) {
+      if (ids.length) {
+        const result = saved
+          ? await client.from("saved_startups").upsert(ids.map((id) => ({ user_id: userId, startup_id: id })), { onConflict: "user_id,startup_id", ignoreDuplicates: true })
+          : await client.from("saved_startups").delete().eq("user_id", userId).in("startup_id", ids);
+        if (result.error) throw toStoreError(result.error);
+      }
+      return this.listSavedStartups(userId);
     },
 
     // --- 2FA ---

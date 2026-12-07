@@ -88,7 +88,7 @@ export function KeyList({
               <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-medium">
                 <Lock className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
                 <span>
-                  {name} Slot #{key.slot}
+                  {name} key {key.slot}
                 </span>
               </div>
               <code className="text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/50 px-2 py-0.5 rounded-md border border-cyan-200 dark:border-cyan-800/40 font-semibold">
@@ -96,6 +96,9 @@ export function KeyList({
               </code>
             </div>
           ))}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Configured keys have not necessarily passed a live request. Run a provider check to confirm each one works.
+          </p>
         </div>
       )}
     </div>

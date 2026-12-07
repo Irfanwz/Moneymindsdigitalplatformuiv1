@@ -92,9 +92,9 @@ export function PublicAdvisorProfile() {
           Back
         </Button>
 
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Main Profile */}
-          <div className="md:col-span-2 space-y-6">
+          <div className="min-w-0 md:col-span-2 space-y-6">
             <Card className="p-6">
               <div className="flex items-start gap-4 mb-6">
                 <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
@@ -102,14 +102,14 @@ export function PublicAdvisorProfile() {
                     {advisorName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
                   </span>
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <h1 className="text-2xl font-semibold">{advisorName}</h1>
                     <CredibilityBadge score={profile.credibilityScore} tier={profile.credibilityTier} />
                     {profile.isVerified && <VerifiedBadge verifiedAt={profile.verifiedAt} />}
                   </div>
                   <p className="text-muted-foreground mb-2">{profile.title}</p>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                     {profile.specialization && (
                       <Badge variant="outline">{profile.specialization}</Badge>
                     )}

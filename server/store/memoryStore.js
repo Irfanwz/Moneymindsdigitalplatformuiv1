@@ -3,6 +3,8 @@ import { hasPredictionEvidence, predictionConflict, assertPredictionUpdate } fro
 import { createAgentStore } from "./agentStore.js";
 import { createAdminStore } from "./adminStore.js";
 import { createCheckoutStore } from './checkoutStore.js';
+import { createBillingStore } from './billingStore.js';
+import { isPaymentActive } from '../billing.js';
 import { createApplicationStore } from './applicationStore.js';
 
 function now() {
@@ -58,6 +60,7 @@ export function createMemoryStore() {
   const notifications = [];
   const connections = [];
   const payments = [];
+  const savedStartups = new Map();
   const twoFASecrets = [];
   const verifications = [];
   const profileVerifications = [];
@@ -104,6 +107,7 @@ export function createMemoryStore() {
     },
     ...createAgentStore(),
     ...createCheckoutStore(null,{payments,trainings,trainingEnrollments,advisorGroups,advisorGroupMembers}),
+    ...createBillingStore(null,{payments,trainings,trainingEnrollments,advisorGroups,users}),
     ...createAdminStore(null, { users, payments, verifications, profileVerifications, startupProfiles, investorProfiles, advisorProfiles, advisorGroups, advisorSignals, signalComments, trainings }),
     async listAllSignals() { return structuredClone(advisorSignals); },
 
@@ -605,6 +609,7 @@ export function createMemoryStore() {
         confidenceLevel: input.confidenceLevel ?? signal.confidenceLevel,
         tags: Array.isArray(input.tags) ? [...input.tags] : signal.tags,
         notifyMembers: input.notifyMembers ?? signal.notifyMembers,
+        conflictDisclosure: input.conflictDisclosure ?? signal.conflictDisclosure ?? "",
         updatedAt: new Date(Math.max(Date.now(), Date.parse(signal.updatedAt) + 1)).toISOString(),
       });
       return { ...signal, tags: [...signal.tags] };
@@ -933,7 +938,18 @@ export function createMemoryStore() {
     },
 
     async hasActivePayment(userId, itemType, itemId) {
-      return payments.some((p) => p.userId === userId && p.itemType === itemType && p.itemId === itemId && p.status === "completed");
+      return payments.some((p) => p.userId === userId && p.itemType === itemType && p.itemId === itemId && isPaymentActive(p));
+    },
+
+    // --- Saved startups (investor watchlist) ---
+    async listSavedStartups(userId) {
+      return [...(savedStartups.get(userId) ?? [])];
+    },
+    async setSavedStartups(userId, ids, saved) {
+      const set = savedStartups.get(userId) ?? new Set();
+      for (const id of ids) saved ? set.add(id) : set.delete(id);
+      savedStartups.set(userId, set);
+      return [...set];
     },
 
     // --- 2FA ---

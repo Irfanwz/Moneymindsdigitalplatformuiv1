@@ -36,6 +36,7 @@ import {
   listConnections,
   getStartupPublicProfile,
 } from "@/app/lib/api";
+import { useSavedStartups } from "@/app/lib/useSavedStartups";
 import type { InvestorProfile } from "@/app/types/investor-profile";
 import type { StartupSearchResult } from "@/app/types/search";
 import type { TrainingEnrollment } from "@/app/types/training";
@@ -53,9 +54,8 @@ export function InvestorDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("recommended");
   const [analyticsView, setAnalyticsView] = useState<"stage" | "sector">("stage");
-  const [savedStartups, setSavedStartups] = useState<Set<string>>(
-    () => new Set(JSON.parse(localStorage.getItem("savedStartups") || "[]"))
-  );
+  // Saved startups are stored on the server per investor (not in this browser).
+  const { saved: savedStartups, toggle: toggleSavedOnServer } = useSavedStartups(Boolean(session?.user));
   const [followingStartups, setFollowingStartups] = useState<
     { userId: string; name: string; industry: string; stage: string; tagline: string; totalRaised: string; description: string }[]
   >([]);
@@ -161,16 +161,13 @@ export function InvestorDashboard() {
     { label: "Trainings enrolled", value: enrolledCount.toString(), detail: "Active investor programs", icon: GraduationCap },
   ];
 
-  const toggleSaveStartup = (userId: string) => {
-    setSavedStartups((prev) => {
-      const next = new Set(prev);
-      const added = !next.has(userId);
-      if (added) next.add(userId);
-      else next.delete(userId);
-      localStorage.setItem("savedStartups", JSON.stringify([...next]));
+  const toggleSaveStartup = async (userId: string) => {
+    try {
+      const added = await toggleSavedOnServer(userId);
       toast.success(added ? "Startup saved to watchlist." : "Removed from watchlist.");
-      return next;
-    });
+    } catch {
+      toast.error("Could not update your watchlist. Please try again.");
+    }
   };
 
   const startups = startupResults.map((s) => ({
@@ -718,6 +715,7 @@ export function InvestorDashboard() {
                       </div>
                     </div>
                     <Switch
+                      aria-label="Hide my profile from public searches"
                       disabled={!profile}
                       checked={profile?.isPrivate ?? false}
                       onCheckedChange={(val) => void handlePrivacyToggle("isPrivate", val)}
@@ -731,6 +729,7 @@ export function InvestorDashboard() {
                       </div>
                     </div>
                     <Switch
+                      aria-label="Browse anonymously (do not show my profile views)"
                       disabled={!profile}
                       checked={profile?.anonymousBrowsing ?? false}
                       onCheckedChange={(val) => void handlePrivacyToggle("anonymousBrowsing", val)}

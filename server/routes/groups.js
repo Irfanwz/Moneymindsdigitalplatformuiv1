@@ -161,6 +161,18 @@ export function createGroupsRouter(store) {
       const input = normalizeSignalInput(req.body);
       if (input.title.length < 2) return res.status(400).json({ message: "Title is required." });
       const signal = await store.createSignal(groupId, req.auth.userId, input);
+      if (input.notifyMembers) {
+        // Best effort: a notification problem must never fail the publish.
+        try {
+          const members = await store.listGroupMembers(groupId);
+          const label = input.postType === "post" ? "post" : "signal";
+          await Promise.allSettled(members.filter(m => m.userId !== req.auth.userId).map(m => store.createNotification(m.userId, {
+            title: `New ${label} in ${group.name}`,
+            message: input.title,
+            type: "info",
+          })));
+        } catch { /* non-critical */ }
+      }
       // Fire-and-forget: parse prediction + fetch baseline price in background
       let agentError;
       try { await queueSignalAgents(store,signal); }
@@ -191,6 +203,8 @@ export function createGroupsRouter(store) {
       if(signal.predictionCheckDate || signal.predictionCheckedAt) return res.status(409).json({message:"This signal has a recorded prediction. Publish a new signal to preserve its original evidence and accuracy history."});
       const active=await store.listAgentRuns({targetId:signalId,limit:200});
       if(active.some(r=>["queued","running"].includes(r.status))) return res.status(409).json({message:"AI is processing this signal. Wait for the run to finish before editing."});
+      // A request without the disclosure field must not erase the one already published.
+      if (req.body?.conflictDisclosure === undefined) input.conflictDisclosure = signal.conflictDisclosure ?? "";
       const updated = await store.updateSignal(signalId, {...input,resetAnalysis:true});
       let agentError;
       try { await queueSignalAgents(store,updated); } catch { agentError="Signal saved, but AI processing could not restart. Check Agent Activity."; }

@@ -38,6 +38,7 @@ import {
   getMyEnrollments,
   listTrainings,
 } from "@/app/lib/api";
+import { useSavedStartups } from "@/app/lib/useSavedStartups";
 import type { InvestorProfile } from "@/app/types/investor-profile";
 import type { StartupSearchResult } from "@/app/types/search";
 import type { Training, TrainingEnrollment } from "@/app/types/training";
@@ -55,7 +56,7 @@ export function InvestorAnalytics() {
   const [attempt, setAttempt] = useState(0);
 
   const userName = user?.fullName ?? "Investor";
-  const savedStartups = new Set<string>(JSON.parse(localStorage.getItem("savedStartups") || "[]"));
+  const { saved: savedStartups } = useSavedStartups(Boolean(session?.user));
 
   useEffect(() => {
     if (!session?.user) return;

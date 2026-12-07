@@ -85,7 +85,7 @@ export async function sendRejectionEmail(email, fullName, reason) {
 export async function sendLoginOtpEmail(email, fullName, code) {
   await sendEmail({
     to: email,
-    subject: `${code} — Your MoneyMinds login code`,
+    subject: "Your MoneyMinds sign-in verification code",
     text: `Hi ${fullName},\n\nYour login verification code is:\n\n${code}\n\nThis code expires in 10 minutes. Do not share it with anyone.\n\nIf you did not request this, change your password immediately.\n\nThe MoneyMinds Team`,
     html: `
       <p>Hi ${escapeHtml(fullName)},</p>

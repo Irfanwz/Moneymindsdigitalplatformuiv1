@@ -176,6 +176,8 @@ export const registrationSchema = z
       .max(10)
       .optional()
       .default([]),
+    // Explicit consent to the Terms of Use and Privacy Policy (time-stamped server-side).
+    acceptedTerms: z.literal(true, { error: "You must accept the Terms of Use and Privacy Policy to apply." }),
   })
   .superRefine((data, ctx) => {
     for (const f of commonRegistrationFields)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Award,
   Briefcase,
@@ -111,6 +111,7 @@ const fmtMoney = (v?: number | string | null) => {
 };
 
 export function AdminEcosystemPage() {
+  const navigate = useNavigate();
   const { user: adminUser } = useAuth();
   const [data, setData] = useState<EcosystemResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -194,6 +195,11 @@ export function AdminEcosystemPage() {
   };
 
   const handleApproval = async (targetUser: EcosystemUser, status: "approved" | "rejected", role: RoleTab) => {
+    // First-time approval goes through the compliance review.
+    if (status === "approved" && targetUser.status !== "approved") {
+      navigate(`/admin/reviews?user=${targetUser.id}`);
+      return;
+    }
     setActionBusy(true);
     try {
       const roles = Array.from(

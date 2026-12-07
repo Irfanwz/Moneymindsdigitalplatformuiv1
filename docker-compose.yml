@@ -9,4 +9,5 @@ services:
       - API_PORT=3001
       - CLIENT_ORIGIN=https://moneymindsdigital.site
     ports:
-      - "3001:3001"
+      # Reachable only through nginx on this machine (HTTPS), never directly.
+      - "127.0.0.1:3001:3001"

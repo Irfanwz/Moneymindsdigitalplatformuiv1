@@ -5,9 +5,11 @@ import { verify as verifyTotp } from 'otplib';
 
 import {
   createToken,
+  DUMMY_PASSWORD_HASH,
   hashPassword,
   normalizeRoles,
   sanitizeUser,
+  sanitizeOwnUser,
   verifyPassword,
 } from "../auth.js";
 import { isEmail, trimText } from "../utils.js";
@@ -37,8 +39,13 @@ const otpLimiter = rateLimit({
   message: { message: "Too many OTP requests. Please wait 15 minutes." },
 });
 
-function buildSessionResponse(user) {
-  return { token: createToken(user), user: sanitizeUser(user) };
+function buildSessionResponse(user, mfaSetupRequired = false) {
+  return { token: createToken(user), user: { ...sanitizeOwnUser(user), mfaSetupRequired } };
+}
+
+async function needsMfaSetup(store, user) {
+  return Boolean(user.isAdmin && config.adminTwoFactorRequired && config.twoFactorEnabled
+    && !(await store.getTwoFASecret(user.id))?.enabled);
 }
 
 const COOKIE_OPTIONS = {
@@ -79,7 +86,10 @@ export function createAuthRouter(store) {
       try {
         user = await store.createProfileApplication({ id, fullName, email, passwordHash, phone, location, bio, requestedRoles }, profiles, {
           version: 1, city: req.body.city, country: req.body.country, profiles: req.body.profiles, documents,
+          consent: { termsAccepted: true, privacyAccepted: true, version: config.termsVersion, acceptedAt: new Date().toISOString() },
         });
+        // Immutable record of the consent (who, what version, when).
+        await store.recordAuditEvent?.({ actorId: id, actorName: fullName, action: "consent.registration", targetId: id, details: { termsVersion: config.termsVersion, accepted: ["terms_of_use", "privacy_policy"] } }).catch(() => {});
       } catch (error) {
         await store.deleteApplicationDocuments(documents.map(doc => doc.path)).catch(() => console.error("Could not clean up failed application documents."));
         throw error;
@@ -93,7 +103,7 @@ export function createAuthRouter(store) {
 
       res.status(201).json({
         message: "Profile submitted. An admin must approve it before you can sign in.",
-        user: sanitizeUser(user),
+        user: sanitizeOwnUser(user),
       });
     } catch (error) {
       if (error?.code === "DUPLICATE_EMAIL") return res.status(409).json({ message: error.message });
@@ -109,9 +119,9 @@ export function createAuthRouter(store) {
       if (!isEmail(email) || !password) return res.status(400).json({ message: "Email and password are required." });
 
       const user = await store.findUserByEmail(email);
+      // Always run one password hash so unknown emails cannot be told apart by timing.
+      const passwordMatches = await verifyPassword(password, user?.passwordHash || DUMMY_PASSWORD_HASH) && Boolean(user);
       if (!user) return res.status(401).json({ message: "Invalid email or password." });
-
-      const passwordMatches = await verifyPassword(password, user.passwordHash);
       if (!passwordMatches) return res.status(401).json({ message: "Invalid email or password." });
 
       if (user.isSuspended) return res.status(403).json({ message: "Your account is suspended. Please contact the administrator." });
@@ -123,7 +133,7 @@ export function createAuthRouter(store) {
           message: user.status === "pending"
             ? "Your profile is waiting for admin approval."
             : "Your profile was rejected. Contact admin or update your details.",
-          user: sanitizeUser(user),
+          user: sanitizeOwnUser(user),
         });
       }
 
@@ -138,9 +148,13 @@ export function createAuthRouter(store) {
         }
       }
 
+      // Administrators without an enrolled authenticator get a restricted session:
+      // every route except 2FA enrolment is refused until they enrol (middleware/auth.js).
+      const mfaSetupRequired = await needsMfaSetup(store, user);
+
       // Skip email OTP if disabled via EMAIL_OTP_ENABLED=false in .env
       if (!config.emailOtpEnabled) {
-        const session = buildSessionResponse(user);
+        const session = buildSessionResponse(user, mfaSetupRequired);
         res.cookie("mm_token", session.token, COOKIE_OPTIONS);
         return res.json(session);
       }
@@ -170,7 +184,7 @@ export function createAuthRouter(store) {
       if (!/^\d{4}$/.test(otp)) return res.status(400).json({ message: "OTP must be a 4-digit number." });
 
       const user = await store.findUserByEmail(email);
-      if (!user) return res.status(401).json({ message: "Invalid request." });
+      if (!user) { await verifyPassword(otp, DUMMY_PASSWORD_HASH); return res.status(401).json({ message: "Invalid request." }); }
 
       const result = await store.verifyEmailLoginOtp(user.id, otp);
       if (!result.valid) {
@@ -188,7 +202,7 @@ export function createAuthRouter(store) {
       if (user.isSuspended) return res.status(403).json({ message: "Your account has been suspended. Please contact the administrator." });
       if (!user.isAdmin && user.status !== "approved") return res.status(403).json({ message: "Your account is no longer approved." });
 
-      const session = buildSessionResponse(user);
+      const session = buildSessionResponse(user, await needsMfaSetup(store, user));
       res.cookie("mm_token", session.token, COOKIE_OPTIONS);
       res.json(session);
     } catch (error) { next(error); }
@@ -203,7 +217,7 @@ export function createAuthRouter(store) {
     try {
       const user = await store.findUserById(req.auth.userId);
       if (!user) return res.status(401).json({ message: "Your session is no longer valid." });
-      res.json({ user: sanitizeUser(user) });
+      res.json({ user: { ...sanitizeOwnUser(user), mfaSetupRequired: await needsMfaSetup(store, user) } });
     } catch (error) { next(error); }
   });
 
@@ -220,7 +234,8 @@ export function createAuthRouter(store) {
       await store.createPasswordResetToken(user.id, token, expiresAt);
 
       const resetUrl = `${config.clientOrigin}/reset-password?token=${token}`;
-      try { await sendPasswordResetEmail(email, resetUrl); } catch { /* non-critical */ }
+      // Not awaited: response time must not reveal whether the email exists.
+      Promise.resolve().then(() => sendPasswordResetEmail(email, resetUrl)).catch(() => { /* non-critical */ });
 
       res.json({ message: "If that email exists, a reset link has been generated." });
     } catch (error) { next(error); }

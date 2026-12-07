@@ -16,6 +16,7 @@ import { createAuthenticate, requirePermission } from "../middleware/auth.js";
 import { executeTrackedRun, keepAlive } from "../services/agentRuntime.js";
 import { runVerification } from "../services/profileVerificationService.js";
 import { trimText } from "../utils.js";
+import { uploadPrivate, withSignedDocUrls } from "../services/privateStorage.js";
 
 const ALLOWED_MIME_TYPES = [
   "application/pdf",
@@ -67,24 +68,10 @@ export function createVerificationRouter(store) {
       // Upload document to Supabase storage
       let docUrl = "";
       if (isSupabaseConfigured) {
-        const { createClient } = await import("@supabase/supabase-js");
-        const supabase = createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
-          auth: { autoRefreshToken: false, persistSession: false },
-        });
-
         const ext = path.extname(req.file.originalname) || ".bin";
-        const filename = `verifications/${req.auth.userId}/${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("uploads")
-          .upload(filename, req.file.buffer, { contentType: req.file.mimetype });
-
-        if (uploadError) {
-          return res.status(500).json({ message: "Document upload failed.", error: uploadError.message });
-        }
-
-        const { data: { publicUrl } } = supabase.storage.from("uploads").getPublicUrl(filename);
-        docUrl = publicUrl;
+        const key = `${req.auth.userId}/${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
+        // Private bucket: only a reference is stored; viewers get short-lived signed links.
+        docUrl = await uploadPrivate({ buffer: req.file.buffer, contentType: req.file.mimetype, key });
       } else {
         // Dev/memory mode — store a placeholder URL
         docUrl = `local://verifications/${req.auth.userId}/${Date.now()}`;
@@ -140,7 +127,7 @@ export function createVerificationRouter(store) {
   router.get("/my", authenticate, async (req, res, next) => {
     try {
       const records = await store.listProfileVerifications({ userId: req.auth.userId });
-      res.json({ verifications: records });
+      res.json({ verifications: await withSignedDocUrls(records) });
     } catch (err) { next(err); }
   });
 
@@ -160,7 +147,7 @@ export function createAdminVerificationRouter(store) {
     try {
       const status = trimText(req.query.status) || undefined;
       const records = await store.listProfileVerifications({ status });
-      res.json({ verifications: records });
+      res.json({ verifications: await withSignedDocUrls(records) });
     } catch (err) { next(err); }
   });
 

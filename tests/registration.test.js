@@ -62,6 +62,7 @@ function payload(profiles = { investor: investor() }) {
     requestedRoles: Object.keys(profiles),
     profiles,
     attachments: [],
+    acceptedTerms: true,
   };
 }
 function qualifiedAdvisor() {

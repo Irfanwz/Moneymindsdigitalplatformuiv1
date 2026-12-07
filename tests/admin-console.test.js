@@ -104,6 +104,7 @@ describe("Admin console permissions and persistence", () => {
         phone: "+923001234567", city: "Lahore", country: "Pakistan",
         profiles: { investor: { investorType: "Individual", title: "Engineer", investmentThesis: "Early stage companies" } },
         requestedRoles: ["investor"],
+        acceptedTerms: true,
       })
       .expect(503);
     await action(admin, "settings.update", "platform", settings).expect(200);
@@ -203,7 +204,7 @@ describe("Admin console permissions and persistence", () => {
       request(app)
         .patch(`/api/admin/users/${user.id}/approval`)
         .set(auth(admin))
-        .send({ status: "approved", approvedRoles: ["startup"] });
+        .send({ status: "approved", approvedRoles: ["startup"], complianceChecks: { identity: true, regulatory: true, trackRecord: true } });
     await approve().expect(400);
     await store.createVerification(user.id);
     await store.updateVerification(user.id, {

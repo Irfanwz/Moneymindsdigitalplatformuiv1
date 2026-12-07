@@ -6,6 +6,7 @@ import path from "path";
 import { randomUUID } from "node:crypto";
 
 import { config } from "./config.js";
+import { buildErrorAlert, sendErrorAlert } from "./services/errorAlerts.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { createAdminConsoleRouter } from './routes/adminConsole.js';
@@ -14,7 +15,7 @@ import { createGroupsRouter } from "./routes/groups.js";
 import { createTrainingsRouter } from "./routes/trainings.js";
 import { createConnectionsRouter } from "./routes/connections.js";
 import { createNotificationsRouter } from "./routes/notifications.js";
-import { createPaymentsRouter } from "./routes/payments.js";
+import { createPaymentsRouter, createPayoutsAdminRouter } from "./routes/payments.js";
 import { createUploadRouter } from "./routes/upload.js";
 import { createPublicRouter } from "./routes/public.js";
 import { createTwoFARouter } from "./routes/twofa.js";
@@ -36,7 +37,16 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
   applyContentModeration(store);
   app.set('trust proxy', 1);
 
-  app.use(helmet());
+  // The defaults allow images and media from this origin only, which blocks uploaded
+  // photos (Supabase storage) and the landing page media once the app is live.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "img-src": ["'self'", "data:", "blob:", "https:"],
+        "media-src": ["'self'", "blob:", "https:"],
+      },
+    },
+  }));
   app.use(cors({ origin: config.clientOrigin, credentials: true }));
   app.use(cookieParser());
   app.use('/api/payments/webhook', express.raw({type:'application/json'}));
@@ -58,6 +68,7 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
   app.use("/api/connections", createConnectionsRouter(store));
   app.use("/api/notifications", createNotificationsRouter(store));
   app.use("/api/payments", createPaymentsRouter(store));
+  app.use("/api/admin/payouts", createPayoutsAdminRouter(store));
   app.use("/api/upload", createUploadRouter(store));
   app.use("/api/public", createPublicRouter(store));
   app.use("/api/2fa", createTwoFARouter(store));
@@ -84,8 +95,12 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
 
   if (process.env.NODE_ENV === "production") {
     const distPath = path.resolve(import.meta.dirname, "..", "dist");
-    app.use(express.static(distPath));
+    // Built assets carry a content hash, so they can be cached for good. A missing one
+    // (an old tab after a redeploy) must be a 404, never the HTML page.
+    app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+    app.use(express.static(distPath, { index: false }));
     app.get("/{*splat}", (_req, res) => {
+      res.set("Cache-Control", "no-cache");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
@@ -106,6 +121,8 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
         details.at = String(error.stack || "").split("\n").slice(1, 4).map(line => line.trim()).join(" | ");
       }
       console.error("Request failed", details);
+      // Monitoring: alert the on-call channel (redacted, throttled, never blocks the response).
+      void sendErrorAlert(buildErrorAlert({ referenceId, error, status, method: _req.method, path: _req.originalUrl?.split("?")[0] || "" }));
     }
     res.status(status).json({ message, referenceId, ...(status < 500 && typeof error.code === "string" ? { code: error.code } : {}) });
   });

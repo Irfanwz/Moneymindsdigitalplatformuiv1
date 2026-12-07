@@ -46,6 +46,20 @@ export function createProfilesRouter(store) {
   });
 
   // --- Investor Profile ---
+  // --- Saved startups: stored per investor on the server so they follow the user across devices ---
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  router.get("/investor/saved-startups", authenticate, requireInvestorRole, async (req, res, next) => {
+    try { res.json({ startupIds: await store.listSavedStartups(req.auth.userId) }); } catch (error) { next(error); }
+  });
+  // Body { ids: [...], saved: true|false }. Also used once to import a browser-only list.
+  router.put("/investor/saved-startups", authenticate, requireInvestorRole, async (req, res, next) => {
+    try {
+      const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids.filter((id) => typeof id === "string" && UUID.test(id)))] : [];
+      if (!ids.length || ids.length > 200 || typeof req.body?.saved !== "boolean") return res.status(400).json({ message: "Provide up to 200 valid startup ids and saved true or false." });
+      res.json({ startupIds: await store.setSavedStartups(req.auth.userId, ids, req.body.saved) });
+    } catch (error) { next(error); }
+  });
+
   router.get("/investor/profile", authenticate, requireInvestorRole, async (req, res, next) => {
     try {
       const profile = await store.findInvestorProfileByUserId(req.auth.userId);

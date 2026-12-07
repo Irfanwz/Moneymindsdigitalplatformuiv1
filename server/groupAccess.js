@@ -10,8 +10,10 @@ export async function canReadGroupContent(store, user, group) {
   const memberships = await store.listUserMemberships(user.id);
   if (!memberships.some(member => member.groupId === group.id)) return false;
   if (!group.isPaid || !(Number(group.joiningFee) > 0 || Number(group.monthlyFee) > 0)) return true;
-  return await store.hasActivePayment(user.id, "group_join", group.id)
-    || await store.hasActivePayment(user.id, "group_monthly", group.id);
+  // Every fee the group charges must be settled: a one-off joining fee, and a CURRENT monthly period.
+  if (Number(group.joiningFee) > 0 && !await store.hasActivePayment(user.id, "group_join", group.id)) return false;
+  if (Number(group.monthlyFee) > 0 && !await store.hasActivePayment(user.id, "group_monthly", group.id)) return false;
+  return true;
 }
 
 // Private groups have no invitation redemption workflow yet. Do not grant
@@ -29,7 +31,6 @@ export function requireSignalAccess(store) {
       if (!await canReadGroupContent(store, req.currentUser, group)) {
         return res.status(404).json({ message: "Signal not found." });
       }
-      req.signal = signal;
       req.matchedSignal = signal;
       next();
     } catch (error) { next(error); }

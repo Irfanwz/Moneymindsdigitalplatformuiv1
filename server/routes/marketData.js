@@ -27,7 +27,7 @@ export function createMarketDataRouter() {
   router.get("/crypto/:coinId", async (req, res, next) => {
     try {
       const result = await marketDataService.getCoinDetail(req.params.coinId);
-      if (!result.data) return res.status(404).json({ error: "Coin not found" });
+      if (!result.data) return res.status(result.source === "unavailable" ? 503 : 404).json({ error: result.source === "unavailable" ? "Market data is unavailable" : "Coin not found", source: result.source });
       res.json({ ok: true, ...result });
     } catch (err) { next(err); }
   });
@@ -36,7 +36,7 @@ export function createMarketDataRouter() {
   router.get("/stocks/:symbol", async (req, res, next) => {
     try {
       const result = await marketDataService.getStockData(req.params.symbol);
-      if (!result.data) return res.status(404).json({ error: "Stock not found" });
+      if (!result.data) return res.status(result.source === "unavailable" ? 503 : 404).json({ error: result.source === "unavailable" ? "Market data is unavailable" : "Stock not found", source: result.source });
       res.json({ ok: true, ...result });
     } catch (err) { next(err); }
   });

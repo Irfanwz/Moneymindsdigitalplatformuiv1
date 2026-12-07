@@ -40,6 +40,19 @@ export function createAdminRouter(store) {
         return res.status(404).json({ message: "User profile not found." });
       }
 
+      // Granting access for the first time (or again after a rejection) needs the same
+      // checks as the review screen, however the request is sent.
+      if (status === "approved" && targetUser.status !== "approved") {
+        const checks = req.body.complianceChecks;
+        if (!(checks?.identity && checks.regulatory && checks.trackRecord)) {
+          return res.status(400).json({ message: "Confirm all three compliance checks (identity, regulatory, track record) before approving." });
+        }
+        const reviewerNote = (adminNotes || "").split("[COMPLIANCE AUDIT")[0].trim();
+        if (reviewerNote.length < 10 && !(await store.findVerification(userId))) {
+          return res.status(400).json({ message: "No background check has been run for this applicant. Add a note (at least 10 characters) explaining how you verified them." });
+        }
+      }
+
       await store.adminMutate(req.auth.userId,'user.approval',userId, {
         status, approvedRoles, adminNotes, rejectionReason, approvedBy: req.auth.userId,
       });

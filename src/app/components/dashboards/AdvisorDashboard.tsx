@@ -201,7 +201,7 @@ export function AdvisorDashboard() {
               <p className="text-4xl font-bold tabular-nums text-emerald-300">{credibilityValue}</p>
               <p className="text-xs text-slate-300">
                 {credibility?.totalPredictions
-                  ? `${credibility.correctPredictions ?? 0} of ${credibility.totalPredictions} predictions verified`
+                  ? `${(credibility.breakdown?.perfect ?? 0) + (credibility.breakdown?.late ?? 0) + (credibility.breakdown?.dateOnly ?? 0)} of ${credibility.totalPredictions} predictions verified`
                   : "Publish market signals to build an audited track record"}
               </p>
             </div>

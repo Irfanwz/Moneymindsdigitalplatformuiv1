@@ -57,6 +57,7 @@ export function ProfileApplicationPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   function activeProfiles() {
     return Object.fromEntries(
@@ -129,6 +130,10 @@ export function ProfileApplicationPage() {
       move(step + 1);
       return;
     }
+    if (!acceptedTerms) {
+      setError("Accept the Terms of Use and Privacy Policy to submit your application.");
+      return;
+    }
     setBusy(true);
     try {
       const result = await submitProfile({
@@ -136,11 +141,13 @@ export function ProfileApplicationPage() {
         requestedRoles,
         profiles: selectedProfiles,
         attachments: selectedFiles.map((slot) => ({ key: slot.key })),
+        acceptedTerms,
         files: selectedFiles.map((slot) => files[slot.key]),
       });
       setSuccess(result.message);
       setCommon(emptyCommon);
       setFiles({});
+      setAcceptedTerms(false);
       setProfiles({ startup: {}, investor: {}, advisor: {} });
     } catch (e) {
       setError(
@@ -408,6 +415,23 @@ export function ProfileApplicationPage() {
                         Submitted credentials and reviews remain subject to
                         admin assessment.
                       </p>
+                      <label className="flex items-start gap-3 rounded-xl border p-4 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="acceptedTerms"
+                          checked={acceptedTerms}
+                          onChange={(event) => setAcceptedTerms(event.target.checked)}
+                          className="mt-0.5 h-4 w-4 accent-primary"
+                          required
+                        />
+                        <span>
+                          I have read and accept the{" "}
+                          <Link to="/terms" target="_blank" className="underline text-primary">Terms of Use</Link>{" "}
+                          and the{" "}
+                          <Link to="/privacy" target="_blank" className="underline text-primary">Privacy Policy</Link>.
+                          My acceptance is recorded with the date and version.
+                        </span>
+                      </label>
                     </div>
                   )}
                 </fieldset>

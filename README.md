@@ -258,3 +258,23 @@ Validate UI behavior with `node scripts/check-ai-settings-browser.mjs` in an iso
 Set `RATE_LIMITS_ENABLED=false` in your local `.env` and restart the API. This bypasses the application's login, email OTP request, and agent-trigger request limits only when `NODE_ENV` is `development` or `test`. Production and other environments always enforce them. Set it back to `true` (or remove it) and restart to restore normal limits.
 
 Authentication, OTP verification, AI token budgets, and upstream provider quotas remain separate controls. If the API uses memory storage, restarting discards its temporary records.
+
+## QA remediation: new settings and behaviour (December 2026)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `ADMIN_2FA_REQUIRED` | `true` (off only in automated tests) | Administrators must enrol an authenticator app. Until they do, the only usable page is **Admin > Account & Security**. Set `false` only for local development. |
+| `PAYMENT_CURRENCY` | `USD` | `USD` or `CAD`. With `CAD`, checkout asks for the buyer's province and adds HST / GST / QST. Rates are in `server/billing.js`: **confirm them with your accountant** (PST for BC, MB and SK is not applied). |
+| `SUBSCRIPTION_PERIOD_DAYS` | `30` | Length of one monthly-plan payment. Access ends when the period lapses. |
+| `SUBSCRIPTION_RENEWAL_WINDOW_DAYS` | `7` | A subscriber can renew this many days before the period ends; renewal extends from the old end date. |
+| `PLATFORM_FEE_PERCENT` | `0` | Share of each pre-tax sale kept by the platform. The advisor's earnings are the rest. **Set this to your agreed rate.** |
+| `PAYOUT_MINIMUM` | `50` | Smallest payout finance can create. |
+| `ERROR_ALERT_WEBHOOK_URL` | empty | Every server error (HTTP 5xx) is POSTed here as redacted JSON (no bodies, cookies or keys). Admins can send a test alert from `POST /api/admin/console/alerts/test`. |
+| `VERIFICATION_BUCKET` | `verification-documents` | Private Supabase bucket for identity documents. Files are shown through 5-minute signed links. |
+| `TERMS_VERSION` | `2026-12` | Recorded with each applicant's acceptance of the Terms of Use and Privacy Policy. |
+
+Database: run `npm run db:migrate` (migration `20261202090000_qa_remediation.sql`). To move verification documents that were stored with public links into the private bucket, run `node scripts/migrate-verification-private.mjs --dry-run`, then without `--dry-run`.
+
+Stripe: subscribe the webhook endpoint to `checkout.session.completed`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`.
+
+Not automated: monthly plans are renewed by the subscriber (they are reminded by the checkout screen). Automatic card renewals need Stripe Subscriptions and a product decision. Payouts are recorded in the app (balance, ledger, paid / cancelled); the money transfer itself is made outside the app.

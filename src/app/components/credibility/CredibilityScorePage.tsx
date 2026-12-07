@@ -432,7 +432,7 @@ export function CredibilityScorePage() {
               )}
 
               {/* Tier breakdown table & Point system */}
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 {/* Tier breakdown table */}
                 <Card className="rounded-2xl border-cyan-900/10 bg-card/90 shadow-sm dark:border-cyan-800/35">
                   <CardHeader>

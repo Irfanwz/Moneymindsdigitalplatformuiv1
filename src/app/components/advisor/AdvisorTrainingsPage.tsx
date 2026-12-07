@@ -256,7 +256,7 @@ export function AdvisorTrainingsPage() {
                         <div className="text-right ml-6"><div className="text-sm text-muted-foreground mb-1">Revenue</div><div className="text-xl font-semibold">${((training.price || 0) * training.enrolled).toLocaleString()}</div></div>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 pt-4 border-t">
+                    <div className="flex flex-wrap items-center gap-2 pt-4 border-t">
                       <Button variant="outline" size="sm" onClick={() => setViewTraining(training)}><Eye className="mr-2 h-4 w-4" />View</Button>
                       <Button variant="outline" size="sm" onClick={() => openAttendees(training)}><Users className="mr-2 h-4 w-4" />Attendees</Button>
                       <Button variant="outline" size="sm" onClick={() => openEdit(training)}><Edit className="mr-2 h-4 w-4" />Edit</Button>

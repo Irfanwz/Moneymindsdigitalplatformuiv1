@@ -1,3 +1,4 @@
+import { safeLink, validateProfileFields } from "./utils.js";
 function trimText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -23,7 +24,7 @@ function normalizeTeamMembers(value) {
     .map((member) => ({
       name: trimText(member?.name),
       role: trimText(member?.role),
-      linkedin: trimText(member?.linkedin),
+      linkedin: safeLink(member?.linkedin),
     }))
     .filter((member) => member.name || member.role || member.linkedin);
 }
@@ -77,7 +78,7 @@ export function buildStartupProfile(user, profile) {
   };
 }
 
-export function normalizeStartupProfileInput(input, user) {
+function normalizeStartupProfileRaw(input, user) {
   const companyName = trimText(input?.companyName);
   const industry = trimText(input?.industry);
   const description = trimText(input?.description);
@@ -92,9 +93,9 @@ export function normalizeStartupProfileInput(input, user) {
     foundedYear: normalizeFoundedYear(input?.foundedYear),
     location: trimText(input?.location),
     description,
-    website: trimText(input?.website),
-    linkedin: trimText(input?.linkedin),
-    twitter: trimText(input?.twitter),
+    website: safeLink(input?.website),
+    linkedin: safeLink(input?.linkedin),
+    twitter: safeLink(input?.twitter),
     contactEmail: trimText(input?.contactEmail) || user.email,
     stage,
     totalRaised: trimText(input?.totalRaised),
@@ -107,4 +108,10 @@ export function normalizeStartupProfileInput(input, user) {
     showContactInfo: normalizeBoolean(input?.showContactInfo, true),
     allowAdvisorInvitations: normalizeBoolean(input?.allowAdvisorInvitations, true),
   };
+}
+
+export function normalizeStartupProfileInput(input, user) {
+  const { companyLogo, ...profile } = normalizeStartupProfileRaw(input, user);
+  validateProfileFields(profile, { long: ["description","pitch","tagline"], money: ["totalRaised","fundingGoal","valuation"], email: ["contactEmail"], url: ["website","linkedin"], handle: ["twitter"] });
+  return companyLogo === undefined ? profile : { ...profile, companyLogo };
 }

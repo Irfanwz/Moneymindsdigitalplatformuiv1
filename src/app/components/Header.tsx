@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, Menu, Moon, Sun, User, Check, Shield, Sparkles, Lock, ExternalLink, ArrowRight } from "lucide-react";
+import { Bell, ChevronDown, Menu, Moon, Sun, User, Check, Shield, Lock, ExternalLink, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import logoImg from "@/assets/logo.png";
 
@@ -138,6 +138,7 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
           { to: "/advisor/groups", label: "Groups" },
           { to: "/advisor/credibility", label: "Credibility" },
           { to: "/advisor/trainings", label: "Trainings" },
+          { to: "/advisor/earnings", label: "Earnings" },
         ];
       case "admin":
         return [
@@ -188,52 +189,42 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
   return (
     <div className="w-full z-50 sticky top-0 font-sans">
       {tickerVisible && (
-        <div className="w-full bg-[#040714] text-slate-300 border-b border-slate-800/80 px-4 sm:px-8 xl:px-14 py-2 flex items-center justify-between text-xs tracking-wide">
+        <div className="w-full bg-[#040714] text-slate-300 border-b border-slate-800/80 px-4 sm:px-8 xl:px-14 py-2 flex items-center justify-between gap-4 whitespace-nowrap overflow-hidden text-xs tracking-wide">
           {/* Left Status Pill */}
           <div className="flex items-center gap-2">
             <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
             <span className="text-slate-300 font-medium hidden sm:inline">
-              Verified Diligence Engine Online
+              MoneyMinds Platform
             </span>
             <span className="text-emerald-400 font-semibold sm:hidden">
-              Protocol Live
+              MoneyMinds
             </span>
-            <span className="hidden md:inline text-slate-600 dark:text-slate-600">•</span>
-            <span className="hidden md:inline text-slate-400">
+            <span className="hidden xl:inline text-slate-600 dark:text-slate-600">•</span>
+            <span className="hidden xl:inline text-slate-400">
               Real-Time Advisor Accuracy Audits
             </span>
-
-            {/* Cinematic Loader Replay Button */}
-            <button
-              onClick={() => window.dispatchEvent(new CustomEvent("mm-replay-loader"))}
-              className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-cyan-300 hover:text-white bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-700/60 rounded px-2 py-0.5 ml-2 transition-all cursor-pointer shadow-[0_0_8px_rgba(6,182,212,0.2)]"
-              title="Click to replay the high-level financial diligence loader"
-            >
-              <Sparkles className="h-2.5 w-2.5 text-cyan-400 animate-pulse" />
-              <span>Replay Loader</span>
-            </button>
           </div>
 
           {/* Center Live Crypto / Benchmark stats (Real Present-Time Numbers) */}
           <div className="hidden lg:flex items-center gap-4 text-[11px] text-slate-400">
             <span className="flex items-center gap-1 font-mono">
               <span className="text-amber-400 font-bold">BTC:</span>
-              <span>{headerStats?.btc ? `$${headerStats.btc.toLocaleString()}` : "$61,582"}</span>
-              <span className={headerStats?.btcChange !== undefined && headerStats.btcChange < 0 ? "text-red-400" : "text-emerald-400 font-semibold"}>
-                ({headerStats?.btcChange !== undefined ? `${headerStats.btcChange >= 0 ? "+" : ""}${headerStats.btcChange.toFixed(1)}%` : "+4.6%"})
+              <span>{typeof headerStats?.btc === "number" ? `$${headerStats.btc.toLocaleString()}` : "Unavailable"}</span>
+              <span className={typeof headerStats?.btcChange !== "number" ? "text-slate-500" : headerStats.btcChange < 0 ? "text-red-400" : "text-emerald-400 font-semibold"}>
+                ({typeof headerStats?.btcChange === "number" ? `${headerStats.btcChange >= 0 ? "+" : ""}${headerStats.btcChange.toFixed(1)}%` : "n/a"})
               </span>
             </span>
             <span className="text-slate-700">|</span>
             <span className="flex items-center gap-1 font-mono">
               <span className="text-cyan-400 font-bold">ETH:</span>
-              <span>{headerStats?.eth ? `$${headerStats.eth.toLocaleString()}` : "$3,450"}</span>
-              <span className={headerStats?.ethChange !== undefined && headerStats.ethChange < 0 ? "text-red-400" : "text-emerald-400 font-semibold"}>
-                ({headerStats?.ethChange !== undefined ? `${headerStats.ethChange >= 0 ? "+" : ""}${headerStats.ethChange.toFixed(1)}%` : "+3.1%"})
+              <span>{typeof headerStats?.eth === "number" ? `$${headerStats.eth.toLocaleString()}` : "Unavailable"}</span>
+              <span className={typeof headerStats?.ethChange !== "number" ? "text-slate-500" : headerStats.ethChange < 0 ? "text-red-400" : "text-emerald-400 font-semibold"}>
+                ({typeof headerStats?.ethChange === "number" ? `${headerStats.ethChange >= 0 ? "+" : ""}${headerStats.ethChange.toFixed(1)}%` : "n/a"})
               </span>
             </span>
             <span className="text-slate-700">|</span>
             <span className="flex items-center gap-1 text-emerald-400 font-medium font-mono">
-              {headerStats?.startups ? `${headerStats.startups} Verified Startups` : "123 Verified Startups"}
+              {typeof headerStats?.startups === "number" ? `${headerStats.startups} Verified Startups` : "Verified Startups"}
             </span>
           </div>
 
@@ -246,7 +237,7 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
             </div>
             <span className="text-slate-700 hidden sm:inline">|</span>
             <span className="hidden sm:inline text-[11px] text-slate-400 font-mono">
-              TLS 256-Bit
+              {typeof window !== "undefined" && window.location.protocol === "https:" ? "HTTPS connection" : "Not using HTTPS"}
             </span>
           </div>
         </div>
@@ -316,7 +307,7 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
           ) : null}
 
           {/* 3. Right: Action Elements (Theme Toggle, Auth, Join Platform) */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 min-[380px]:gap-2 sm:gap-4">
             <Button
               variant="ghost"
               size="icon"

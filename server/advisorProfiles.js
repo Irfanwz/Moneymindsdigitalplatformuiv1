@@ -1,3 +1,4 @@
+import { safeLink, validateProfileFields } from "./utils.js";
 function trimText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -111,13 +112,13 @@ export function buildAdvisorProfile(user, profile) {
   };
 }
 
-export function normalizeAdvisorProfileInput(input, user) {
+function normalizeAdvisorProfileRaw(input, user) {
   return {
     title: trimText(input?.title),
     bio: trimText(input?.bio),
-    website: trimText(input?.website),
-    linkedin: trimText(input?.linkedin),
-    twitter: trimText(input?.twitter),
+    website: safeLink(input?.website),
+    linkedin: safeLink(input?.linkedin),
+    twitter: safeLink(input?.twitter),
     contactEmail: trimText(input?.contactEmail) || user.email,
     yearsExperience: normalizeInteger(input?.yearsExperience),
     clientsHelped: normalizeInteger(input?.clientsHelped),
@@ -157,4 +158,10 @@ export function normalizeAdvisorProfileInput(input, user) {
     allowConnectionRequests: normalizeBoolean(input?.allowConnectionRequests, true),
     showTestimonials: normalizeBoolean(input?.showTestimonials, true),
   };
+}
+
+export function normalizeAdvisorProfileInput(input, user) {
+  const { companyLogo, ...profile } = normalizeAdvisorProfileRaw(input, user);
+  validateProfileFields(profile, { long: ["bio","previousRoles","servicesOffered","performanceClaim"], money: ["defaultJoiningFee","defaultMonthlyFee"], email: ["contactEmail","paymentEmail"], url: ["website","linkedin"], handle: ["twitter"] });
+  return companyLogo === undefined ? profile : { ...profile, companyLogo };
 }

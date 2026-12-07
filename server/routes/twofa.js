@@ -17,7 +17,7 @@ export function createTwoFARouter(store) {
     try {
       if (!config.twoFactorEnabled) return res.json({ available: false, enabled: false });
       const twofa = await store.getTwoFASecret(req.auth.userId);
-      res.json({ available: true, enabled: Boolean(twofa?.enabled) });
+      res.json({ available: true, enabled: Boolean(twofa?.enabled), required: Boolean(req.currentUser?.isAdmin && config.adminTwoFactorRequired) });
     } catch (error) { next(error); }
   });
 
@@ -96,6 +96,7 @@ export function createTwoFARouter(store) {
   // Disable 2FA (requires current TOTP code as confirmation)
   router.delete("/disable", async (req, res, next) => {
     try {
+      if (req.currentUser?.isAdmin && config.adminTwoFactorRequired) return res.status(403).json({ message: "Administrators cannot turn off two-factor authentication." });
       const code = trimText(req.body?.code);
       if (!code) return res.status(400).json({ message: "TOTP code is required to disable 2FA." });
 

@@ -47,6 +47,8 @@ export function normalizeSignalInput(input) {
     confidenceLevel: postType === "signal" ? (trimText(input?.confidenceLevel) || "medium") : "",
     tags: normalizeStringArray(input?.tags),
     notifyMembers: normalizeBoolean(input?.notifyMembers, true),
+    // Personal holdings or financial interest in the security discussed (shown to members).
+    conflictDisclosure: trimText(input?.conflictDisclosure).slice(0, 500),
     // AI Sentiment — initialized as null, populated async after creation
     sentiment: null,
     sentimentConfidence: null,

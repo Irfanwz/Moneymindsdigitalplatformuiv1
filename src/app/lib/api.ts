@@ -144,6 +144,7 @@ export function updateUserApproval(
     approvedRoles: AppRole[];
     adminNotes: string;
     rejectionReason: string;
+    complianceChecks?: { identity: boolean; regulatory: boolean; trackRecord: boolean };
   },
 ) {
   return request<{ message: string; user: AuthUser }>(`/api/admin/users/${userId}/approval`, {
@@ -229,6 +230,14 @@ export function updateStartupProfile(token: string, payload: StartupProfile) {
     },
     body: JSON.stringify(payload),
   });
+}
+
+export function getSavedStartups() {
+  return request<{ startupIds: string[] }>("/api/investor/saved-startups");
+}
+
+export function setSavedStartups(ids: string[], saved: boolean) {
+  return request<{ startupIds: string[] }>("/api/investor/saved-startups", { method: "PUT", body: JSON.stringify({ ids, saved }) });
 }
 
 export function getInvestorProfile(token: string) {
@@ -662,7 +671,7 @@ export interface Payment {
   updatedAt: string;
 }
 
-export function checkout(token: string, payload: { itemType: string; itemId: string; paymentMethod?: string }) {
+export function checkout(token: string, payload: { itemType: string; itemId: string; paymentMethod?: string; province?: string }) {
   return request<{ message: string; payment: Payment }>("/api/payments/checkout", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
@@ -677,7 +686,7 @@ export function listPayments(token: string) {
 }
 
 export function checkPayment(token: string, itemType: string, itemId: string) {
-  return request<{ paid: boolean }>(`/api/payments/check?itemType=${itemType}&itemId=${itemId}`, {
+  return request<{ paid: boolean; periodEnd?: string | null; renewalDue?: boolean }>(`/api/payments/check?itemType=${itemType}&itemId=${itemId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
