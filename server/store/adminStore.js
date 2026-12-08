@@ -32,11 +32,11 @@ const contentArrays = {
 // Both adapters expose the same admin contract. Supabase mutations and audit
 // writes are atomic in admin_console_mutation; no browser receives service keys.
 export function createAdminStore(client = null, data = {}) {
-  let settings = { ...DEFAULT_ADMIN_SETTINGS };
-  const audits = [],
-    reviews = [],
-    moderation = [],
-    roleRequests = [];
+  const settings = data.settings ?? { ...DEFAULT_ADMIN_SETTINGS };
+  const audits = data.audits ?? [],
+    reviews = data.reviews ?? [],
+    moderation = data.moderation ?? [],
+    roleRequests = data.roleRequests ?? [];
   const REQUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   async function lookupUser(id) {
     if (!client) return data.users.find((u) => u.id === id) || null;
@@ -279,7 +279,10 @@ export function createAdminStore(client = null, data = {}) {
       if (action.startsWith("user.") || action === "review.update") {
         if (!target) fail("User not found.", 404);
       }
-      if (action === "settings.update") settings = { ...payload };
+      if (action === "settings.update") {
+        Object.keys(settings).forEach((k) => delete settings[k]);
+        Object.assign(settings, payload);
+      }
       if (action === "user.suspension") {
         if (
           target.id === actorId ||

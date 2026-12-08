@@ -1,10 +1,16 @@
-import { config, isSupabaseConfigured } from "../config.js";
+import { config, isMongoConfigured, isSupabaseConfigured } from "../config.js";
 import { createMemoryStore } from "./memoryStore.js";
+import { createMongoStore } from "./mongoStore.js";
 import { createSupabaseStore } from "./supabaseStore.js";
 
-export const store = isSupabaseConfigured
-  ? createSupabaseStore({
-      supabaseUrl: config.supabaseUrl,
-      supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+export const store = isMongoConfigured
+  ? createMongoStore({
+      mongoUri: config.mongoUri,
+      mongoDbName: config.mongoDbName,
     })
-  : createMemoryStore();
+  : isSupabaseConfigured
+    ? createSupabaseStore({
+        supabaseUrl: config.supabaseUrl,
+        supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+      })
+    : createMemoryStore();

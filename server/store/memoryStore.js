@@ -43,29 +43,42 @@ function cloneAdvisorProfile(profile) {
   };
 }
 
-export function createMemoryStore() {
-  const users = [];
-  const startupProfiles = [];
-  const investorProfiles = [];
-  const advisorProfiles = [];
-  const advisorGroups = [];
-  const advisorGroupMembers = [];
-  const advisorSignals = [];
-  const trainings = [];
-  const trainingEnrollments = [];
-  const passwordResetTokens = [];
-  const emailLoginOtps = new Map();
-  const signalComments = [];
-  const signalReactions = [];
-  const notifications = [];
-  const connections = [];
-  const payments = [];
-  const savedStartups = new Map();
-  const twoFASecrets = [];
-  const verifications = [];
-  const profileVerifications = [];
-  const credibilityHistory = [];
-  const applications = new Map();
+export function createMemoryStore(shared = {}) {
+  const users = shared.users ?? [];
+  const startupProfiles = shared.startupProfiles ?? [];
+  const investorProfiles = shared.investorProfiles ?? [];
+  const advisorProfiles = shared.advisorProfiles ?? [];
+  const advisorGroups = shared.advisorGroups ?? [];
+  const advisorGroupMembers = shared.advisorGroupMembers ?? [];
+  const advisorSignals = shared.advisorSignals ?? [];
+  const trainings = shared.trainings ?? [];
+  const trainingEnrollments = shared.trainingEnrollments ?? [];
+  const passwordResetTokens = shared.passwordResetTokens ?? [];
+  const emailLoginOtps = shared.emailLoginOtps ?? new Map();
+  const signalComments = shared.signalComments ?? [];
+  const signalReactions = shared.signalReactions ?? [];
+  const notifications = shared.notifications ?? [];
+  const connections = shared.connections ?? [];
+  const payments = shared.payments ?? [];
+  const savedStartups = shared.savedStartups ?? new Map();
+  const twoFASecrets = shared.twoFASecrets ?? [];
+  const verifications = shared.verifications ?? [];
+  const profileVerifications = shared.profileVerifications ?? [];
+  const credibilityHistory = shared.credibilityHistory ?? [];
+  const applications = shared.applications ?? new Map();
+  const agentRuns = shared.agentRuns ?? new Map();
+  const agentFollows = shared.agentFollows ?? new Map();
+  const ledger = shared.ledger ?? [];
+  const payouts = shared.payouts ?? [];
+  const adminSettings = shared.adminSettings ?? {
+    registrationOpen: true,
+    maintenanceMode: false,
+    requireBackgroundCheck: true,
+  };
+  const audits = shared.audits ?? [];
+  const reviews = shared.reviews ?? [];
+  const moderation = shared.moderation ?? [];
+  const roleRequests = shared.roleRequests ?? [];
 
   return {
     mode: "memory",
@@ -105,10 +118,10 @@ export function createMemoryStore() {
       applications.set(user.id, savedApplication);
       return cloneUser(user);
     },
-    ...createAgentStore(),
+    ...createAgentStore(null, { rows: agentRuns, follows: agentFollows }),
     ...createCheckoutStore(null,{payments,trainings,trainingEnrollments,advisorGroups,advisorGroupMembers}),
-    ...createBillingStore(null,{payments,trainings,trainingEnrollments,advisorGroups,users}),
-    ...createAdminStore(null, { users, payments, verifications, profileVerifications, startupProfiles, investorProfiles, advisorProfiles, advisorGroups, advisorSignals, signalComments, trainings }),
+    ...createBillingStore(null,{payments,trainings,trainingEnrollments,advisorGroups,users,ledger,payouts}),
+    ...createAdminStore(null, { users, payments, verifications, profileVerifications, startupProfiles, investorProfiles, advisorProfiles, advisorGroups, advisorSignals, signalComments, trainings, settings: adminSettings, audits, reviews, moderation, roleRequests }),
     async listAllSignals() { return structuredClone(advisorSignals); },
 
     async health() {
@@ -568,14 +581,14 @@ export function createMemoryStore() {
       return advisorSignals
         .filter((s) => s.groupId === groupId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((s) => ({ ...s, tags: [...s.tags] }));
+        .map((s) => ({ ...s, tags: [...(s.tags || [])] }));
     },
 
     async listSignalsByAdvisor(advisorId) {
       return advisorSignals
         .filter((s) => s.advisorId === advisorId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((s) => ({ ...s, tags: [...s.tags] }));
+        .map((s) => ({ ...s, tags: [...(s.tags || [])] }));
     },
 
     async deleteSignal(signalId) {
@@ -591,7 +604,7 @@ export function createMemoryStore() {
 
     async findSignalById(signalId) {
       const signal = advisorSignals.find((s) => s.id === signalId);
-      return signal ? { ...signal, tags: [...signal.tags] } : null;
+      return signal ? { ...signal, tags: [...(signal.tags || [])] } : null;
     },
 
     async updateSignal(signalId, input) {
@@ -612,7 +625,7 @@ export function createMemoryStore() {
         conflictDisclosure: input.conflictDisclosure ?? signal.conflictDisclosure ?? "",
         updatedAt: new Date(Math.max(Date.now(), Date.parse(signal.updatedAt) + 1)).toISOString(),
       });
-      return { ...signal, tags: [...signal.tags] };
+      return { ...signal, tags: [...(signal.tags || [])] };
     },
 
     async updateSignalSentiment(signalId, data) {
@@ -665,7 +678,7 @@ export function createMemoryStore() {
             s.predictionCheckDate <= now_ts &&
             s.predictionCheckedAt === null
         )
-        .map((s) => ({ ...s, tags: [...s.tags] }));
+        .map((s) => ({ ...s, tags: [...(s.tags || [])] }));
     },
 
     // Internal evidence read: never wrap this in display moderation.

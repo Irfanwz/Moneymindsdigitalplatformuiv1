@@ -474,14 +474,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                               key={subPath}
                               to={`/admin/${subPath}`}
                               className={({ isActive }) =>
-                                `flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                                `flex items-center gap-2 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors ${
                                   isActive
-                                    ? "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 font-semibold"
+                                    ? "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 font-semibold border-l-2 border-cyan-400"
                                     : "text-slate-500 dark:text-slate-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white"
                                 }`
                               }
                             >
-                              <SubIcon className="h-3.5 w-3.5 text-cyan-500/80" />
+                              <SubIcon className="h-3.5 w-3.5 shrink-0 text-cyan-500/80" />
                               <span className="truncate">{subLabel}</span>
                             </NavLink>
                           ))}
@@ -510,7 +510,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                       {user?.fullName || "Administrator"}
                     </p>
                     <p className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                      Restricted Access
+                      {(user?.adminRole || "super_admin") === "super_admin" ? "Full Access" : "Limited Access"}
                     </p>
                   </div>
                 </div>
@@ -576,7 +576,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
               <span className="inline-flex items-center gap-2 text-xs font-mono font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 px-3 py-1 rounded-full whitespace-nowrap">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Restricted Workspace
+                Admin Workspace
               </span>
             </div>
           </div>

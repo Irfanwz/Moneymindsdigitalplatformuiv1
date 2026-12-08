@@ -66,36 +66,40 @@ export function AgentFilteredPage({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Institutional Dark Hero Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-6 text-slate-100">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Link
               to="/admin/agents"
-              className="text-xs font-semibold tracking-widest uppercase text-indigo-600 dark:text-indigo-300 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold tracking-widest uppercase text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1"
             >
-              <ArrowLeft className="h-3 w-3" /> AI Operations
+              <ArrowLeft className="h-3 w-3" /> AI Diligence Operations
             </Link>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight flex items-center gap-2">
-            <Activity className="h-7 w-7" /> {title}
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5 text-white">
+            <Activity className="h-7 w-7 text-cyan-400" /> {title}
           </h1>
-          <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{description}</p>
+          <p className="text-sm text-slate-300 mt-2 max-w-2xl">{description}</p>
           <div className="flex flex-wrap gap-1.5 mt-3">
             {agentKeys.map((k) => (
-              <Badge key={k} variant="outline" className="text-xs">
+              <Badge key={k} variant="outline" className="rounded-none border-cyan-700/70 bg-cyan-950/60 text-cyan-200 text-xs">
                 {agentName(k)}
               </Badge>
             ))}
           </div>
         </div>
-        <Button variant="outline" onClick={() => void refresh()}>
-          <RefreshCw className="mr-2 h-4 w-4" /> Refresh
+        <Button
+          variant="outline"
+          onClick={() => void refresh()}
+          className="rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white"
+        >
+          <RefreshCw className="mr-2 h-4 w-4 text-cyan-400" /> Refresh
         </Button>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">
+        <div role="alert" className="rounded-none border border-destructive/40 p-4 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -107,7 +111,7 @@ export function AgentFilteredPage({
       <div className="flex flex-wrap gap-3">
         <select
           aria-label="Filter by user"
-          className="rounded border p-2 bg-background text-sm min-w-48"
+          className="rounded-none border border-slate-200 dark:border-slate-800 p-2 bg-background text-sm min-w-48"
           value={ownerFilter}
           onChange={(e) => setOwnerFilter(e.target.value)}
         >
@@ -120,6 +124,7 @@ export function AgentFilteredPage({
         </select>
         <Button
           variant="ghost"
+          className="rounded-none"
           onClick={() => {
             setOwnerFilter("all");
             setFilter("all");
@@ -135,12 +140,14 @@ export function AgentFilteredPage({
           <button
             key={s}
             onClick={() => setFilter(filter === s ? "all" : s)}
-            className={`rounded-xl border p-4 text-left ${
-              filter === s ? "border-accent bg-accent/5" : "bg-card"
+            className={`rounded-none border p-4 text-left transition-all cursor-pointer ${
+              filter === s
+                ? "border-cyan-500 bg-cyan-50/80 dark:bg-cyan-500/10 ring-1 ring-cyan-500/30"
+                : "border-slate-200/90 dark:border-slate-800 bg-card hover:border-slate-300 dark:hover:border-slate-700"
             }`}
           >
-            <p className="capitalize text-sm text-muted-foreground">{s}</p>
-            <p className="text-3xl font-semibold mt-1">
+            <p className="capitalize text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s}</p>
+            <p className="text-3xl font-bold tabular-nums mt-1">
               {loading || error ? "--" : runs.filter((r) => r.status === s).length}
             </p>
           </button>

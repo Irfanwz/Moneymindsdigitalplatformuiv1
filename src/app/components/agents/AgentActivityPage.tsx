@@ -142,13 +142,16 @@ export function AgentActivityPage({
         }
       >
         {/* Main Title Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-6 text-slate-100">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5 text-slate-900 dark:text-white">
-              <Cpu className="h-7 w-7 text-cyan-600 dark:text-cyan-400" />
+            <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400 flex items-center gap-2 mb-1">
+              <Cpu className="h-3.5 w-3.5" />
+              AI Intelligence Mesh
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               AI Diligence Mesh &amp; Agent Operations
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+            <p className="text-sm text-slate-300 mt-1 max-w-2xl">
               {admin
                 ? "Autonomous multi-agent execution pipeline, telemetry inspection, and automated retry watchdog."
                 : "Track your AI diligence workflows and research outputs."}
@@ -161,20 +164,20 @@ export function AgentActivityPage({
               void refresh();
               void loadSetup();
             }}
-            className="text-xs font-medium border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60"
+            className="rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white text-xs font-medium"
           >
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" /> Refresh Pipeline
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5 text-cyan-400" /> Refresh Pipeline
           </Button>
         </div>
 
         {/* Readiness and Mesh Infrastructure Card */}
         {admin && (
-          <Card className="p-5 rounded-2xl border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-3">
+          <Card className="p-5 rounded-none border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Database className="h-4 w-4 text-cyan-600 dark:text-cyan-400" /> AI Provider &amp; Storage Health
               </h2>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+              <span className={`px-2.5 py-0.5 rounded-none text-xs font-semibold ${
                 readiness?.ready
                   ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30"
                   : "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30"
@@ -250,7 +253,7 @@ export function AgentActivityPage({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <button
             onClick={() => setFilter("all")}
-            className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+            className={`p-3.5 rounded-none border text-left transition-all cursor-pointer ${
               filter === "all"
                 ? "border-cyan-500 bg-cyan-50/80 dark:bg-cyan-500/10 shadow-sm ring-1 ring-cyan-500/30"
                 : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#070d1a] hover:border-slate-300 dark:hover:border-slate-700"
@@ -269,7 +272,7 @@ export function AgentActivityPage({
               <button
                 key={s.id}
                 onClick={() => setFilter(filter === s.id ? "all" : s.id)}
-                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                className={`p-3.5 rounded-none border text-left transition-all cursor-pointer ${
                   isActive
                     ? "border-cyan-500 bg-cyan-50/80 dark:bg-cyan-500/10 shadow-sm ring-1 ring-cyan-500/30"
                     : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#070d1a] hover:border-slate-300 dark:hover:border-slate-700"
@@ -291,10 +294,10 @@ export function AgentActivityPage({
 
         {/* Secondary Filter Bar */}
         {admin && (
-          <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#070d1a] shadow-xs">
+          <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-none border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#070d1a] shadow-xs">
             <select
               aria-label="Filter runs by user"
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 min-w-48"
+              className="rounded-none border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 min-w-48"
               value={ownerFilter}
               onChange={(e) => setOwnerFilter(e.target.value)}
             >
@@ -308,7 +311,7 @@ export function AgentActivityPage({
 
             <select
               aria-label="Filter runs by agent"
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
+              className="rounded-none border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
               value={agentFilter}
               onChange={(e) => setAgentFilter(e.target.value)}
             >
@@ -327,7 +330,7 @@ export function AgentActivityPage({
                 type="date"
                 value={since}
                 onChange={(e) => setSince(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200"
+                className="rounded-none border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200"
               />
             </label>
 
@@ -340,7 +343,7 @@ export function AgentActivityPage({
                 setSince("");
                 setFilter("all");
               }}
-              className="text-xs font-medium ml-auto text-slate-600 dark:text-slate-300"
+              className="rounded-none text-xs font-medium ml-auto text-slate-600 dark:text-slate-300"
             >
               Reset Filters
             </Button>
@@ -348,7 +351,7 @@ export function AgentActivityPage({
         )}
 
         {/* Operational Dispatcher Console */}
-        <Card className="p-5 rounded-2xl border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-4">
+        <Card className="p-5 rounded-none border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h2 className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Play className="h-4 w-4 text-cyan-600 dark:text-cyan-400" /> Dispatch Agent Execution

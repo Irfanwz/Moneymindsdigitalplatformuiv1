@@ -22,9 +22,9 @@ function databaseError(error) {
 }
 
 // Both stores expose the same contract; production never silently falls back to memory.
-export function createAgentStore(client = null) {
-  const rows = new Map();
-  const follows = new Map();
+export function createAgentStore(client = null, shared = {}) {
+  const rows = shared.rows ?? new Map();
+  const follows = shared.follows ?? new Map();
   async function unwrap(query, single = false) {
     const {data,error} = await query;
     if (error) throw databaseError(error);

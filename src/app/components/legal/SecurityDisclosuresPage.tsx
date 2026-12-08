@@ -104,14 +104,10 @@ xV5zL7kQ1wJ4rP8nT0yA5mE2dC9xV4zL6kQ0wJ3rP7nT9yA4mE1dC8xV3zL
             </h1>
             
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-              Technical specifications of the MoneyMinds Cryptographic Truth Engine, continuous cron audit verifiers, penetration certifications, and responsible vulnerability disclosure safe harbor guidelines.
+              Technical specifications of the MoneyMinds Cryptographic Truth Engine, continuous cron audit verifiers, and responsible vulnerability disclosure safe harbor guidelines.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-500 dark:text-slate-400 pt-4 border-t border-slate-200 dark:border-slate-800/80">
-              <div>System Status: <span className="font-semibold text-emerald-500 flex-inline items-center gap-1">● 99.99% UPTIME SLA</span></div>
-              <span>•</span>
-              <div>Audit Latency: <span className="font-semibold text-cyan-600 dark:text-cyan-400">&lt; 18ms distributed</span></div>
-              <span>•</span>
               <div>Security Desk: <span className="font-semibold text-slate-800 dark:text-slate-200">security@moneyminds.io</span></div>
             </div>
           </div>

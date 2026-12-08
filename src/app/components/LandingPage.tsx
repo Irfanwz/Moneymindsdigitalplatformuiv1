@@ -49,7 +49,6 @@ import { Badge } from "@/app/components/ui/badge";
 import { Input } from "@/app/components/ui/input";
 import { Header } from "@/app/components/Header";
 import { BlogSection } from "./blog/BlogSection";
-import { TestimonialsFanSection } from "./testimonials/TestimonialsFanSection";
 import { InstitutionalFooter } from "./footer/InstitutionalFooter";
 import { HighLevelLoader } from "@/app/components/ui/HighLevelLoader";
 import { useAuth } from "@/app/contexts/AuthContext";
@@ -291,50 +290,6 @@ const BLOGS = [
   },
 ];
 
-const TESTIMONIALS_VIDEO = [
-  {
-    id: "vid-1",
-    name: "Julian Thorne",
-    role: "General Partner, BlueHarbor Ventures",
-    badge: "Verified Institutional VC",
-    quote: "MoneyMinds cuts out 80% of our preliminary screening noise. Startups backed by audited advisors consistently show cleaner cap tables and disciplined governance.",
-    videoLength: "1:45",
-    videoThumbnail: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80",
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-    embedTitle: "Why BlueHarbor Uses Audited Signals",
-  },
-  {
-    id: "vid-2",
-    name: "Sarah Chen, Ph.D.",
-    role: "Managing Director, Horizon Growth Fund",
-    badge: "Verified Growth Investor",
-    quote: "The blurred public score model keeps advisors focused on real track records instead of marketing. When we unlock private profiles, the data is completely transparent.",
-    videoLength: "2:10",
-    videoThumbnail: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80",
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-    embedTitle: "Institutional Due Diligence with MoneyMinds",
-  },
-];
-
-const TESTIMONIALS_TEXT = [
-  {
-    id: "test-1",
-    author: "David K.",
-    fund: "Syndicate Lead & Angel Investor",
-    verified: true,
-    rating: 5,
-    text: "Having advisor predictions machine-audited before they pitch deals to private investors makes MoneyMinds the most trustworthy ecosystem I've backed in a decade.",
-  },
-  {
-    id: "test-2",
-    author: "Amina Belkacem",
-    fund: "Family Office Principal",
-    verified: true,
-    rating: 5,
-    text: "The platform's rule of keeping investors strictly private while displaying public audited advisor and startup credibility is exactly how institutional privacy should be handled.",
-  },
-];
-
 export function LandingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -349,9 +304,6 @@ export function LandingPage() {
   // Modals & Interactive States
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [selectedAdvisor, setSelectedAdvisor] = useState<any>(null);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
-  const [activeVideo, setActiveVideo] = useState<any>(null);
-  const [videoError, setVideoError] = useState(false);
   const [activePhone, setActivePhone] = useState<1 | 2>(1);
 
   useEffect(() => {
@@ -432,12 +384,6 @@ export function LandingPage() {
   const openUnlockModal = (advisor?: any) => {
     setSelectedAdvisor(advisor || null);
     setUnlockModalOpen(true);
-  };
-
-  const openVideoModal = (video: any) => {
-    setActiveVideo(video);
-    setVideoError(false);
-    setVideoModalOpen(true);
   };
 
   const cryptoChart = marketData?.cryptoChart ?? [];
@@ -2393,9 +2339,6 @@ export function LandingPage() {
       {/* --- BLOGS & MARKET INSIGHTS SECTION --- */}
       <BlogSection />
 
-      {/* --- TEXT & VIDEO INVESTOR TESTIMONIALS (ANIMATED FAN SECTION) --- */}
-      <TestimonialsFanSection videos={TESTIMONIALS_VIDEO} onOpenVideo={openVideoModal} />
-
       {/* --- NEWSLETTER SECTION: EXCLUSIVE ENVELOPE INVITATION (MATCHING IMAGE 3) --- */}
       <section className="py-28 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-100/90 dark:bg-[#070b14] border-t border-slate-200/80 dark:border-slate-800/80 text-white transition-colors">
         {/* Ambient backlight glow */}
@@ -2535,68 +2478,6 @@ export function LandingPage() {
         )}
       </AnimatePresence>
 
-      {/* --- VIDEO TESTIMONIAL MODAL --- */}
-      <AnimatePresence>
-        {videoModalOpen && activeVideo && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-3xl rounded-none bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden text-white"
-            >
-              <button
-                onClick={() => setVideoModalOpen(false)}
-                className="absolute top-4 right-4 z-10 p-2 rounded-none bg-black/70 hover:bg-black/90 text-white transition-colors"
-                aria-label="Close video modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
-
-              <div className="relative aspect-video bg-black flex items-center justify-center">
-                {!videoError && activeVideo.videoUrl ? (
-                  <video
-                    key={activeVideo.id}
-                    src={activeVideo.videoUrl}
-                    poster={activeVideo.videoThumbnail}
-                    controls
-                    autoPlay
-                    playsInline
-                    onError={() => setVideoError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <img
-                      src={activeVideo.videoThumbnail}
-                      alt={activeVideo.name}
-                      className="w-full h-full object-cover opacity-50"
-                    />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                      <h4 className="text-xl font-bold mb-1">{activeVideo.embedTitle}</h4>
-                      <p className="text-sm text-slate-300">{activeVideo.name} &bull; {activeVideo.role}</p>
-                      <p className="text-xs text-cyan-400 mt-2 font-mono">Verified Audio Transcript Record</p>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="p-6 bg-slate-950 border-t border-slate-800 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="text-base font-bold text-white">{activeVideo.embedTitle}</h4>
-                    <p className="text-xs text-cyan-400">{activeVideo.name} &bull; {activeVideo.role}</p>
-                  </div>
-                  <span className="text-[11px] font-mono uppercase px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    {activeVideo.badge}
-                  </span>
-                </div>
-                <p className="text-sm text-slate-300 italic pt-1">&ldquo;{activeVideo.quote}&rdquo;</p>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

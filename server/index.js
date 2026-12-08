@@ -20,9 +20,9 @@ async function bootstrap() {
       passwordHash,
     });
   } catch (error) {
-    if (config.nodeEnv === "development" && activeStore.mode === "supabase") {
+    if (config.nodeEnv === "development" && (activeStore.mode === "supabase" || activeStore.mode === "mongodb")) {
       console.warn(
-        `\n⚠️  [WARN] Failed to connect to Supabase at ${config.supabaseUrl} (${error.message}).`
+        `\n⚠️  [WARN] Failed to connect to ${activeStore.mode} (${error.message}).`
       );
       console.warn(
         `⚠️  Falling back to in-memory storage so the server can run locally.\n`

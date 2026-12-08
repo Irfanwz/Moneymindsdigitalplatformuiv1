@@ -25,6 +25,8 @@ export const config = {
   emailOtpEnabled: process.env.EMAIL_OTP_ENABLED?.trim().toLowerCase() !== "false",
   supabaseUrl: process.env.SUPABASE_URL ?? "",
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  mongoUri: process.env.MONGODB_URI ?? "",
+  mongoDbName: process.env.MONGODB_DB ?? "moneyminds",
   sendgridApiKey: process.env.SENDGRID_API_KEY ?? "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
@@ -63,6 +65,7 @@ export const config = {
 
 export const isSupabaseConfigured =
   config.supabaseUrl.length > 0 && config.supabaseServiceRoleKey.length > 0;
+export const isMongoConfigured = config.mongoUri.length > 0;
 
 export const isEmailConfigured = config.sendgridApiKey.length > 0;
 

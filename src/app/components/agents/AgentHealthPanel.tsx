@@ -5,7 +5,7 @@ import { Button } from "../ui/button";
 
 const keys=["verification","due-diligence","document","signal-sentiment","signal-prediction","prediction-check","credibility","profile-quality",...Array.from({length:6},(_,index)=>`investor-${index+1}`)];
 export function AgentHealthPanel({runs,onInspect}:{runs:AgentRun[];onInspect:(key:string)=>void}) {
-  return <Card className="p-5 space-y-4">
+  return <Card className="p-5 rounded-none border-slate-200/90 dark:border-slate-800/80 space-y-4">
     <h2 className="font-semibold">Agent check results</h2>
     <p className="text-sm text-muted-foreground">Based on the latest 100 runs. A completed workflow needs a result review before you rely on it. No recent run means there is no evidence in this view; skipped work is not a passed test.</p>
     <div className="overflow-x-auto"><table className="w-full text-sm">

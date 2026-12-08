@@ -4273,7 +4273,7 @@ function AuditLog() {
                       {e.targetId}
                     </summary>
                     <dl className="mt-2 space-y-2 max-w-sm">
-                      {Object.entries(e.details).map(([k, v]) => (
+                      {Object.entries(e.details ?? {}).map(([k, v]) => (
                         <div key={k}>
                           <dt className="text-xs text-muted-foreground">{k}</dt>
                           <dd className="text-xs whitespace-pre-wrap break-words">

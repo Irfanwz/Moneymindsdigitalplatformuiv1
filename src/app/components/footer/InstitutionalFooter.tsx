@@ -125,10 +125,6 @@ export const InstitutionalFooter: React.FC = () => {
                 </span>
                 <span className="text-slate-800 dark:text-slate-200 font-bold">AUDITOR CRON ONLINE</span>
               </div>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">12ms LATENCY</span>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-cyan-600 dark:text-cyan-400 font-semibold">99.99% ACCURACY</span>
             </div>
           </div>
 
@@ -406,24 +402,6 @@ export const InstitutionalFooter: React.FC = () => {
                 <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
                   <span>0% Deleted Record Policy</span>
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
-                  <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>SOC-2 Type II Certified</span>
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
-                  <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>ISO 27001 Data Storage</span>
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
-                  <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>MiCA Compliance Protocols</span>
                 </span>
               </li>
               <li>

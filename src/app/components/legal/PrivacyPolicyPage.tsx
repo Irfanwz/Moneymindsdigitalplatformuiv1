@@ -76,7 +76,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800/60 mb-5">
               <ShieldCheck className="w-3.5 h-3.5 text-cyan-500" />
-              GOVERNANCE & TRUST PROTOCOL // ISO 27001 & SOC-2
+              GOVERNANCE & TRUST PROTOCOL
             </div>
             
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mb-4">
@@ -171,14 +171,13 @@ export const PrivacyPolicyPage: React.FC = () => {
             <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 to-[#0c1527] text-white shadow-md">
               <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-bold mb-2">
                 <CheckCircle2 className="w-4 h-4" />
-                AUDITED COMPLIANCE ACTIVE
+                PRIVACY CONTACT
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                MoneyMinds Digital Platform, Inc. undergoes continuous automated penetration testing and annual SOC-2 Type II audit examinations.
+                Questions about how your data is handled can be sent to our privacy contact.
               </p>
               <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
                 <span>DPO: legal@moneyminds.io</span>
-                <span className="text-cyan-400 font-semibold">Verified</span>
               </div>
             </div>
           </div>

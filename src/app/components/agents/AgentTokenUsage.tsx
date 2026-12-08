@@ -107,9 +107,9 @@ export function AgentTokenUsage({
             </p>
           )}
           <ol className="space-y-3">
-            {usage.calls.map((call, index) => (
+            {(usage.calls || []).map((call, index) => (
               <li
-                key={call.id}
+                key={call.id || index}
                 className="rounded border p-3 space-y-2 min-w-0"
               >
                 <p className="font-medium break-words">
@@ -118,17 +118,17 @@ export function AgentTokenUsage({
                 <p className="text-xs text-muted-foreground break-all">
                   {call.provider} · {call.model} · {triggerLabels[call.trigger]}
                 </p>
-                {(call.details.fieldCount !== undefined ||
-                  call.details.sourceCount !== undefined ||
-                  call.details.documentCount !== undefined) && (
+                {(call.details?.fieldCount !== undefined ||
+                  call.details?.sourceCount !== undefined ||
+                  call.details?.documentCount !== undefined) && (
                   <p className="text-xs text-muted-foreground">
                     {[
-                      call.details.fieldCount !== undefined &&
-                        `${call.details.fieldCount} fields`,
-                      call.details.sourceCount !== undefined &&
-                        `${call.details.sourceCount} evidence sources`,
-                      call.details.documentCount !== undefined &&
-                        `${call.details.documentCount} documents`,
+                      call.details?.fieldCount !== undefined &&
+                        `${call.details?.fieldCount} fields`,
+                      call.details?.sourceCount !== undefined &&
+                        `${call.details?.sourceCount} evidence sources`,
+                      call.details?.documentCount !== undefined &&
+                        `${call.details?.documentCount} documents`,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

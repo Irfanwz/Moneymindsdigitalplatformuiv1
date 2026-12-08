@@ -11,7 +11,9 @@ export function shouldSeedDemoAccounts(nodeEnv, enabled, storeMode) {
 export function productionConfigurationErrors(config) {
   if (config.nodeEnv !== "production") return [];
   const errors = [];
-  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) errors.push("Production requires persistent storage: configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
+  const hasSupabase = Boolean(config.supabaseUrl && config.supabaseServiceRoleKey);
+  const hasMongo = Boolean(config.mongoUri);
+  if (!hasSupabase && !hasMongo) errors.push("Production requires persistent storage: configure MONGODB_URI (or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY).");
   if (!config.jwtSecret || config.jwtSecret.length < 32 || config.jwtSecret === "moneyminds-dev-secret") errors.push("JWT_SECRET must contain at least 32 characters in production.");
   if (config.adminTwoFactorRequired && !config.twoFactorEnabled) errors.push("TWO_FACTOR_ENABLED cannot be false while administrator 2FA is required.");
   if (!config.adminPassword || config.adminPassword.length < 12) errors.push("ADMIN_PASSWORD must contain at least 12 characters in production.");

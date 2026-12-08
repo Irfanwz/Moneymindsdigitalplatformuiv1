@@ -9,8 +9,8 @@ const fail = (message, status = 400) => { throw Object.assign(new Error(message)
 const num = (value) => Number(value ?? 0);
 
 export function createBillingStore(client = null, data = {}) {
-  const ledger = [];   // memory mode only
-  const payouts = [];  // memory mode only
+  const ledger = data.ledger ?? [];   // memory / mongo mode
+  const payouts = data.payouts ?? [];  // memory / mongo mode
   const nowIso = () => new Date().toISOString();
   const db = (error) => { if (error) throw error; };
 
@@ -158,7 +158,7 @@ export function createBillingStore(client = null, data = {}) {
       return Object.values(by).map((b) => ({ ...b, balance: round2(b.balance), earned: round2(b.earned), refunded: round2(b.refunded), paidOut: round2(b.paidOut) }));
     },
     async listLedger(advisorId, limit = 200) {
-      if (!client) return ledger.filter((e) => e.advisorId === advisorId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map((e) => ({ ...e }));
+      if (!client) return ledger.filter((e) => e.advisorId === advisorId).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, limit).map((e) => ({ ...e }));
       const { data: rows, error } = await client.from("advisor_ledger_entries").select("*").eq("advisor_id", advisorId).order("created_at", { ascending: false }).limit(limit);
       db(error);
       return (rows || []).map(camel).map((e) => ({ ...e, amount: num(e.amount) }));
@@ -217,7 +217,7 @@ export function createBillingStore(client = null, data = {}) {
       return { ...payout };
     },
     async listPayouts({ advisorId = null } = {}) {
-      if (!client) return payouts.filter((p) => !advisorId || p.advisorId === advisorId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((p) => ({ ...p }));
+      if (!client) return payouts.filter((p) => !advisorId || p.advisorId === advisorId).map((p) => ({ ...p, createdAt: p.createdAt || p.requestedAt || "" })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       let query = client.from("advisor_payouts").select("*").order("created_at", { ascending: false }).limit(500);
       if (advisorId) query = query.eq("advisor_id", advisorId);
       const { data: rows, error } = await query;
