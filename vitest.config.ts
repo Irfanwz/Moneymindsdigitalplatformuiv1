@@ -8,5 +8,7 @@ export default mergeConfig(viteConfig, defineConfig({
     env: { EMAIL_OTP_ENABLED: "false" },
     // The GPT-OSS tokenizer takes ~6s to load on a cold start.
     testTimeout: 30000,
+    // Fixture setup (password hashing, store start-up) can exceed the 10s default on a busy or slow CI runner.
+    hookTimeout: 30000,
   },
 }));
