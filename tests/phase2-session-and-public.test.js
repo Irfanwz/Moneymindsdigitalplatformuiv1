@@ -4,7 +4,7 @@ import { createApp } from "../server/app.js";
 import { createMemoryStore } from "../server/store/memoryStore.js";
 import { hashPassword } from "../server/auth.js";
 import { config } from "../server/config.js";
-import { productionConfigurationErrors } from "../server/bootstrapPolicy.js";
+import { productionConfigurationErrors, productionConfigurationWarnings } from "../server/bootstrapPolicy.js";
 import { tokenFrom } from "./helpers/sessionToken.js";
 
 vi.mock("../server/email.js", () => ({
@@ -79,10 +79,17 @@ describe("public data is real only", () => {
 });
 
 describe("production policy", () => {
-  it("refuses to start without two-factor authentication", () => {
+  it("starts with two-factor off when the operator turns it off on purpose, and logs a warning", () => {
     const base = { nodeEnv: "production", supabaseUrl: "u", supabaseServiceRoleKey: "k", jwtSecret: "x".repeat(40), adminPassword: "A-long-password-1", emailOtpEnabled: true, sendgridApiKey: "SG.key" };
     expect(productionConfigurationErrors({ ...base, twoFactorEnabled: true, adminTwoFactorRequired: true })).toEqual([]);
-    expect(productionConfigurationErrors({ ...base, twoFactorEnabled: false, adminTwoFactorRequired: false }).length).toBeGreaterThan(0);
+    expect(productionConfigurationWarnings({ ...base, twoFactorEnabled: true, adminTwoFactorRequired: true })).toEqual([]);
+    const off = { ...base, twoFactorEnabled: false, adminTwoFactorRequired: false };
+    expect(productionConfigurationErrors(off)).toEqual([]);
+    expect(productionConfigurationWarnings(off)).toHaveLength(2);
+  });
+  it("still refuses a weak admin password or JWT secret", () => {
+    const weak = { nodeEnv: "production", supabaseUrl: "u", supabaseServiceRoleKey: "k", jwtSecret: "short", adminPassword: "short", twoFactorEnabled: false, adminTwoFactorRequired: false };
+    expect(productionConfigurationErrors(weak).length).toBeGreaterThanOrEqual(2);
   });
 });
 

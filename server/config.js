@@ -1,4 +1,4 @@
-import { productionConfigurationErrors } from "./bootstrapPolicy.js";
+import { productionConfigurationErrors, productionConfigurationWarnings } from "./bootstrapPolicy.js";
 import dotenv from "dotenv";
 
 if (process.env.NODE_ENV !== "test") dotenv.config();
@@ -108,6 +108,8 @@ if (config.nodeEnv === "production") {
     console.error(`[STARTUP ERROR] ${configurationErrors.join("\n")}`);
     process.exit(1);
   }
+
+  for (const warning of productionConfigurationWarnings(config)) console.warn(`[STARTUP WARN] ${warning}`);
 
   if (!isEmailConfigured) {
     console.warn("[STARTUP WARN] SENDGRID_API_KEY not set — emails will not be sent.");
