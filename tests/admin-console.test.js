@@ -117,6 +117,9 @@ describe("Admin console permissions and persistence", () => {
       suspended: true,
       reason: "Review requested",
     }).expect(200);
+    // Suspending stamps tokensValidAfter with the current millisecond. Mint the token
+    // after that millisecond so it is not counted as revoked (otherwise 401 instead of 403).
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await request(app).get("/api/auth/me").set(auth(user)).expect(403);
     await request(app)
       .post("/api/auth/login")
