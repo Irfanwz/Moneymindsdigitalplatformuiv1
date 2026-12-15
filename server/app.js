@@ -19,6 +19,9 @@ import { createPaymentsRouter, createPayoutsAdminRouter } from "./routes/payment
 import { createUploadRouter } from "./routes/upload.js";
 import { createPublicRouter } from "./routes/public.js";
 import { createTwoFARouter } from "./routes/twofa.js";
+import { createMessagesRouter } from "./routes/messages.js";
+import { createSessionsRouter } from "./routes/sessions.js";
+import { createPrivacyRouter } from "./routes/privacy.js";
 import { createExportRouter } from "./routes/export.js";
 import { createMarketDataRouter } from "./routes/marketData.js";
 import { createPredictionsRouter } from "./routes/predictions.js";
@@ -30,6 +33,7 @@ import { createAgentsRouter } from "./routes/agents.js";
 import { createAiConfigRouter } from "./routes/aiConfig.js";
 import { createTokenReportRouter } from "./routes/tokenReport.js";
 import { startVerificationWorker } from "./services/agentService.js";
+import { isKnownSpaPath, robotsTxt, sitemapXml } from "./seo.js";
 import { applyContentModeration } from './services/contentModeration.js';
 
 export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "test" && !process.env.VERCEL } = {}) {
@@ -66,6 +70,8 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
   app.use("/api", createGroupsRouter(store));
   app.use("/api/trainings", createTrainingsRouter(store));
   app.use("/api/connections", createConnectionsRouter(store));
+  app.use("/api/messages", createMessagesRouter(store));
+  app.use("/api/sessions", createSessionsRouter(store));
   app.use("/api/notifications", createNotificationsRouter(store));
   app.use("/api/payments", createPaymentsRouter(store));
   app.use("/api/admin/payouts", createPayoutsAdminRouter(store));
@@ -73,6 +79,7 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
   app.use("/api/public", createPublicRouter(store));
   app.use("/api/2fa", createTwoFARouter(store));
   app.use("/api/export", createExportRouter(store));
+  app.use("/api/privacy", createPrivacyRouter(store));
   app.use("/api/market", createMarketDataRouter());
   app.use("/api", createPredictionsRouter(store));
   app.use("/api/verify", createVerificationRouter(store));
@@ -88,6 +95,9 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
   if (backgroundJobs) startCredibilityCron(store);
   if (backgroundJobs) startVerificationWorker(store);
 
+  app.get("/robots.txt", (_req, res) => { res.type("text/plain").send(robotsTxt(config.clientOrigin)); });
+  app.get("/sitemap.xml", (_req, res) => { res.type("application/xml").send(sitemapXml(config.clientOrigin)); });
+
   // Keep unknown API paths out of the frontend SPA fallback.
   app.use("/api", (_req, res) => {
     res.status(404).json({ message: "API route not found.", code: "API_NOT_FOUND" });
@@ -99,8 +109,10 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
     // (an old tab after a redeploy) must be a 404, never the HTML page.
     app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
     app.use(express.static(distPath, { index: false }));
-    app.get("/{*splat}", (_req, res) => {
+    app.get("/{*splat}", (req, res) => {
       res.set("Cache-Control", "no-cache");
+      // Unknown URLs get a real 404 status; the page itself shows the "not found" screen.
+      if (!isKnownSpaPath(req.path)) res.status(404);
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

@@ -190,6 +190,7 @@ export function createAdminStore(client = null, data = {}) {
         "note",
         "adminNotes",
         "rejectionReason",
+        "manualOverrideReason",
       ])
         if (payload[key] != null && typeof payload[key] !== "string")
           fail("Notes and reasons must be text.");
@@ -294,6 +295,7 @@ export function createAdminStore(client = null, data = {}) {
           isSuspended: payload.suspended,
           suspensionReason: payload.reason,
           suspendedAt: payload.suspended ? now : null,
+          ...(payload.suspended && { tokensValidAfter: Date.now() }),
           updatedAt: now,
         });
       }
@@ -320,8 +322,19 @@ export function createAdminStore(client = null, data = {}) {
           !data.verifications.some(
             (v) => v.userId === targetId && v.status === "complete",
           )
-        )
-          fail("Complete the background check before approving this account.");
+        ) {
+          // Break-glass path for AI/search provider outages: super admin only, reason is audited.
+          const reason = (payload.manualOverrideReason || "").trim();
+          if (!reason)
+            fail(
+              "Complete the background check before approving this account. If the AI providers are down, a super admin can approve manually with a written reason.",
+            );
+          if ((actor.adminRole || "super_admin") !== "super_admin")
+            fail("Only a super admin can approve without a completed background check.", 403);
+          if (reason.length < 20)
+            fail("Manual approval needs a written reason of at least 20 characters.");
+          payload.manualOverride = true;
+        }
         Object.assign(target, {
           status: payload.status,
           approvedRoles:

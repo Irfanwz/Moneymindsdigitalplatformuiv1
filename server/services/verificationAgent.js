@@ -2,6 +2,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { generateJSON } from "./aiProvider.js";
 import { safeAgentError } from "./agentRuntime.js";
+import { buildErrorAlert, sendErrorAlert } from "./errorAlerts.js";
 import { searchService } from "./searchService.js";
 import { buildQueriesForUser } from "./queryBuilder.js";
 import { collectDueDiligenceContext } from "./dueDiligenceService.js";
@@ -124,6 +125,8 @@ export async function runForUser(userId,store,progress=async()=>{}) {
     await progress("Saving verification report",90);
     return await store.updateVerification(userId,{status:"complete",recommendation,confidence:unresolved ? null : report.confidence,credibilityScore:unresolved ? null : report.credibility_score,summary,findings,reportMarkdown:profileLinks.length ? `${summary}\n\nAI background assessment:\n${report.report_markdown}` : report.report_markdown,sources,redFlags:report.findings.red_flags,searchQueriesRun:queries.length});
   } catch(error) {
+    // Failed background checks block approvals, so tell an admin instead of waiting for someone to notice.
+    sendErrorAlert(buildErrorAlert({referenceId:`bgcheck-${userId.slice(0,8)}`,error,method:"AGENT",path:"background-check",status:502})).catch(()=>{});
     try {return await store.updateVerification(userId,{status:"failed",summary:safeAgentError(error)});} catch {throw error;}
   }
 }

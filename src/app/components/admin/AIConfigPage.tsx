@@ -248,7 +248,7 @@ export function AIConfigPage() {
             </h1>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-mono">
-            Autonomous failover priority, cryptographic key vaults, and per-agent token governance.
+            Autonomous failover priority, encrypted key storage, and per-agent token governance.
           </p>
         </div>
 
@@ -279,7 +279,7 @@ export function AIConfigPage() {
         <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 text-xs flex items-center gap-3">
           <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <span>
-            <strong>ENVIRONMENT SETTINGS ACTIVE:</strong> Current AI provider keys and models are loaded from your server environment (<code className="font-mono bg-amber-100 dark:bg-amber-950/60 px-1 py-0.5 rounded">.env</code>). To enable in-database key management and UI saves, run the <code className="font-mono bg-amber-100 dark:bg-amber-950/60 px-1 py-0.5 rounded">ai_provider_config</code> migration in Supabase SQL editor.
+            <strong>SETTINGS ARE READ-ONLY:</strong> No database storage is connected to this server, so AI provider keys and models come from the server environment (<code className="font-mono bg-amber-100 dark:bg-amber-950/60 px-1 py-0.5 rounded">.env</code>). Connect the platform database to edit and audit them here.
           </span>
         </div>
       )}

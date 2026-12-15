@@ -3,6 +3,7 @@
  * Covers: short names, special chars, malformed JSON, timeouts, concurrency, independent approval
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import { tokenFrom } from "./helpers/sessionToken.js";
 import request from "supertest";
 import { createApp } from "../server/app.js";
 import { createMemoryStore } from "../server/store/memoryStore.js";
@@ -17,18 +18,21 @@ let adminToken;
 beforeAll(async () => {
   store = createMemoryStore();
 
-  await store.ensureAdminAccount({
+  const edgeAdmin = await store.ensureAdminAccount({
     fullName: "Admin",
     email: "admin@edge.local",
     passwordHash: await hashPassword("Admin123!"),
   });
+
+  // These tests are about approval independent of the AI run, so the background-check rule is off here.
+  await store.adminMutate(edgeAdmin.id, "settings.update", "platform", { registrationOpen: true, maintenanceMode: false, requireBackgroundCheck: false });
 
   app = createApp(store);
 
   const loginRes = await request(app)
     .post("/api/auth/login")
     .send({ email: "admin@edge.local", password: "Admin123!" });
-  adminToken = loginRes.body.token;
+  adminToken = tokenFrom(loginRes);
 });
 
 // ─────────────────────────────────────────────────

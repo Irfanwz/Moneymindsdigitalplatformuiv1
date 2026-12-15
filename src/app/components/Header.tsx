@@ -384,6 +384,13 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
                         <User className="h-4 w-4 mr-2" /> View Profile
                       </Link>
                     </DropdownMenuItem>
+                    {resolvedUserRole !== "admin" && (
+                      <DropdownMenuItem asChild className="rounded-none px-3 py-2.5">
+                        <Link to="/account/privacy" className="cursor-pointer hover:bg-slate-800">
+                          <User className="h-4 w-4 mr-2" /> Your data
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator className="bg-slate-800 m-0" />
                     <DropdownMenuItem onClick={handleLogout} className="rounded-none px-3 py-2.5 cursor-pointer text-red-400 hover:bg-red-950/20">
                       Log out

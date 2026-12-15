@@ -26,7 +26,7 @@ describe("UAT bootstrap safeguards", () => {
     expect(shouldSeedDemoProfiles("production", "true")).toBe(false);
     expect(shouldSeedDemoProfiles("development", undefined)).toBe(false);
     expect(shouldSeedDemoProfiles("development", "true")).toBe(true);
-    const valid = { nodeEnv: "production", supabaseUrl: "https://fixture.example", supabaseServiceRoleKey: "fixture", jwtSecret: "a".repeat(40), adminPassword: "StrongPassword123!" };
+    const valid = { nodeEnv: "production", supabaseUrl: "https://fixture.example", supabaseServiceRoleKey: "fixture", jwtSecret: "a".repeat(40), adminPassword: "StrongPassword123!", twoFactorEnabled: true, adminTwoFactorRequired: true };
     expect(productionConfigurationErrors(valid)).toEqual([]);
     expect(productionConfigurationErrors({ ...valid, supabaseUrl: "", jwtSecret: "short", adminPassword: "short" })).toHaveLength(3);
     expect(productionConfigurationErrors({ nodeEnv: "development" })).toEqual([]);

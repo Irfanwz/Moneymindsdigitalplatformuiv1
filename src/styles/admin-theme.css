@@ -1,0 +1,95 @@
+/* Admin panel readability layer.
+   Scope: the admin workspace and admin pop-ups (they render in a portal, so they carry .admin-ui).
+   1. One typeface: Poppins everywhere, including the labels that used font-mono.
+   2. Light theme only: stronger text colours and slightly larger micro-labels. Dark theme is untouched. */
+
+.admin-workspace,
+.admin-ui {
+  --font-mono: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-family-sans);
+}
+
+.admin-workspace .font-mono,
+.admin-ui .font-mono,
+.admin-workspace kbd,
+.admin-ui kbd {
+  font-family: var(--font-family-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
+/* Small caps-style labels keep a little tracking so they stay legible */
+.admin-workspace .font-mono.uppercase,
+.admin-ui .font-mono.uppercase {
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Light theme ---------- */
+html:not(.dark) :is(.admin-workspace, .admin-ui) {
+  --admin-text-muted: #475569;   /* slate-600, 7.5:1 on white */
+  --admin-text-soft: #334155;    /* slate-700 */
+  --admin-accent: #0e7490;       /* cyan-700, 5.4:1 on white */
+  --admin-success: #047857;      /* emerald-700 */
+  --admin-warn: #b45309;         /* amber-700 */
+  --admin-danger: #be123c;       /* rose-700 */
+}
+
+/* Faint greys were 2.5-4:1 on white. Lift to AA. Hover/focus states keep their own colours. */
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-slate-400, .text-slate-500, .text-gray-400, .text-gray-500, .text-muted-foreground):not(:hover):not(:focus-visible) {
+  color: var(--admin-text-muted);
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-slate-600):not(:hover):not(:focus-visible) {
+  color: var(--admin-text-soft);
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-cyan-600, .text-cyan-500):not(:hover) {
+  color: var(--admin-accent);
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-emerald-600, .text-emerald-500):not(:hover) {
+  color: var(--admin-success);
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-amber-600, .text-amber-500):not(:hover) {
+  color: var(--admin-warn);
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-rose-500, .text-rose-600, .text-red-500, .text-red-600):not(:hover) {
+  color: var(--admin-danger);
+}
+
+/* Placeholders were nearly invisible */
+html:not(.dark) :is(.admin-workspace, .admin-ui) ::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+/* Micro-labels: 10px is too small to read comfortably */
+:is(.admin-workspace, .admin-ui) .text-\[10px\] { font-size: 11px; line-height: 1.35; }
+:is(.admin-workspace, .admin-ui) .text-\[11px\] { font-size: 12px; line-height: 1.4; }
+:is(.admin-workspace, .admin-ui) .text-\[9px\]  { font-size: 10.5px; }
+
+/* Light theme: clearer card edges and table lines so sections separate */
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.border-slate-100, .border-slate-200) {
+  border-color: #cbd5e1;
+}
+html:not(.dark) :is(.admin-workspace, .admin-ui) .divide-slate-100 > :not(:last-child) {
+  border-color: #e2e8f0;
+}
+
+/* Bright "dark-theme" accents (cyan/sky/indigo 300-400) are unreadable on white */
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-cyan-300, .text-cyan-400, .text-sky-400, .text-sky-500):not(:hover) { color: #0e7490; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-indigo-400, .text-indigo-500, .text-violet-400, .text-purple-400):not(:hover) { color: #4338ca; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-emerald-400):not(:hover) { color: #047857; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-amber-400):not(:hover) { color: #b45309; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.text-rose-400, .text-red-400):not(:hover) { color: #be123c; }
+
+/* Disabled buttons were washed out */
+:is(.admin-workspace, .admin-ui) button:disabled { opacity: 0.6; }
+
+/* Always-dark surfaces (dossier headers, dark chips) keep their light-on-dark text colours. */
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) :is(.text-slate-400, .text-slate-500):not(:hover):not(:focus-visible) { color: #cbd5e1; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) .text-slate-600 { color: #e2e8f0; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) :is(.text-cyan-300, .text-cyan-400, .text-cyan-500, .text-cyan-600):not(:hover):not(:focus-visible) { color: #67e8f9; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) :is(.text-emerald-400, .text-emerald-500, .text-emerald-600):not(:hover):not(:focus-visible) { color: #6ee7b7; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) :is(.text-amber-400, .text-amber-500, .text-amber-600):not(:hover):not(:focus-visible) { color: #fcd34d; }
+html:not(.dark) :is(.admin-workspace, .admin-ui) :is(.from-slate-900, .bg-slate-900, .bg-slate-950, .bg-slate-800) :is(.text-rose-400, .text-rose-500, .text-red-400):not(:hover):not(:focus-visible) { color: #fda4af; }
+
+/* Theme accent (emerald) used as link/label text */
+html:not(.dark) :is(.admin-workspace, .admin-ui) .text-accent:not(:hover) { color: #047857; }

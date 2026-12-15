@@ -5,6 +5,8 @@ import { createAdminStore } from "./adminStore.js";
 import { createCheckoutStore } from './checkoutStore.js';
 import { createBillingStore } from './billingStore.js';
 import { isPaymentActive } from '../billing.js';
+import { createCollabStore } from "./collabStore.js";
+import { createPrivacyStore } from "./privacyStore.js";
 import { createApplicationStore } from './applicationStore.js';
 
 function now() {
@@ -79,6 +81,8 @@ export function createMemoryStore(shared = {}) {
   const reviews = shared.reviews ?? [];
   const moderation = shared.moderation ?? [];
   const roleRequests = shared.roleRequests ?? [];
+  const messages = shared.messages ?? [];
+  const sessions = shared.sessions ?? [];
 
   return {
     mode: "memory",
@@ -119,6 +123,8 @@ export function createMemoryStore(shared = {}) {
       return cloneUser(user);
     },
     ...createAgentStore(null, { rows: agentRuns, follows: agentFollows }),
+    ...createCollabStore({ messages, sessions }),
+    ...createPrivacyStore({ messages, sessions,  users, startupProfiles, investorProfiles, advisorProfiles, advisorGroups, advisorGroupMembers, advisorSignals, trainings, trainingEnrollments, passwordResetTokens, emailLoginOtps, signalComments, signalReactions, notifications, connections, payments, savedStartups, twoFASecrets, verifications, profileVerifications, credibilityHistory, applications, agentRuns, agentFollows, ledger, payouts }),
     ...createCheckoutStore(null,{payments,trainings,trainingEnrollments,advisorGroups,advisorGroupMembers}),
     ...createBillingStore(null,{payments,trainings,trainingEnrollments,advisorGroups,users,ledger,payouts}),
     ...createAdminStore(null, { users, payments, verifications, profileVerifications, startupProfiles, investorProfiles, advisorProfiles, advisorGroups, advisorSignals, signalComments, trainings, settings: adminSettings, audits, reviews, moderation, roleRequests }),
@@ -257,6 +263,14 @@ export function createMemoryStore(shared = {}) {
     async markPasswordResetTokenUsed(token) {
       const entry = passwordResetTokens.find((t) => t.token === token);
       if (entry) entry.used = true;
+      return true;
+    },
+
+    // Every token issued before this moment stops working (logout, suspension, forced sign-out).
+    async revokeUserSessions(userId) {
+      const user = users.find((u) => u.id === userId);
+      if (!user) return null;
+      user.tokensValidAfter = Date.now();
       return true;
     },
 

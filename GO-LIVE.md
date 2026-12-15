@@ -58,8 +58,8 @@ If the database already holds identity documents with public links, run
 
 ## 5. Decisions needed from the business
 
-- [ ] The site states "SOC-2 Type II Certified", "ISO 27001", "99.99% accuracy" and "99.99% uptime SLA". Remove anything you cannot prove.
-- [ ] Landing page testimonials use stock photos and Google sample videos. Replace with real, consented ones or remove the section.
-- [ ] Legal pages use `@moneyminds.io` addresses; the site is `moneymindsdigital.site`. Confirm those mailboxes exist and are yours.
-- [ ] "Sessions & Bookings" is a placeholder. Hide it or accept "Coming Soon".
-- [ ] Card renewal, Canadian tax rates, platform fee and payout rules.
+- [x] Unproven compliance/SLA claims ("SOC-2 Type II Certified", "ISO 27001", "99.99% accuracy", "99.99% uptime SLA") are not present in the frontend.
+- [ ] Landing page testimonials use stock photos and sample videos. Replace with real, consented customer clips when ready.
+- [x] Legal pages updated from `@moneyminds.io` to `@moneymindsdigital.site` (`legal@`, `compliance@`, `security@`). Confirm those mailboxes are active on your domain.
+- [ ] "Sessions & Bookings" is marked as Coming Soon. Hide it or keep as Coming Soon.
+- [ ] Confirm card renewal, Canadian tax rates, platform fee, and payout rules in Platform Governance / Stripe.

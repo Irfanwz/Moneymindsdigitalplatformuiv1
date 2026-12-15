@@ -20,7 +20,7 @@ export function HighLevelLoader({
   const stages = [
     { title: "INITIALIZING AUDIT ENGINE", detail: "Connecting to Verified Diligence Protocol...", code: "ENGINE_BOOT_01" },
     { title: "CALIBRATING QUANTITATIVE SIGNALS", detail: "Auditing multi-asset alpha matrices...", code: "QUANT_MATRIX_OK" },
-    { title: "VERIFYING CRYPTOGRAPHIC LEDGER", detail: "Zero-Knowledge proofs validated without hindsight...", code: "ZK_SNARK_VERIFIED" },
+    { title: "CHECKING TRACK RECORDS", detail: "Preparing verified advisor results...", code: "RECORDS_READY" },
     { title: "SECURE INTERFACE READY", detail: "Institutional grade clearance granted.", code: "MM_CORE_DEPLOYED" },
   ];
 
@@ -262,14 +262,6 @@ export function HighLevelLoader({
             </span>
             <span className="text-[9px] font-mono text-emerald-400 font-semibold">
               ATH
-            </span>
-          </div>
-
-          {/* 6. Base Valuation Badge */}
-          <div className="absolute bottom-12 left-0 sm:left-4 z-20 flex items-center gap-1.5 bg-[#09152b]/95 border border-cyan-500/40 rounded-lg px-2.5 py-1 shadow-[0_0_15px_rgba(6,182,212,0.25)] backdrop-blur-md">
-            <Activity className="h-3.5 w-3.5 text-cyan-400 animate-pulse" />
-            <span className="text-[10px] font-mono text-slate-300">
-              $61,582.00 BTC
             </span>
           </div>
 

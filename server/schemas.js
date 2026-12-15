@@ -24,6 +24,7 @@ export const approvalSchema = z.object({
   approvedRoles: z.array(z.enum(["startup", "investor", "advisor"])).optional().default([]),
   adminNotes: z.string().optional().default(""),
   rejectionReason: z.string().optional().default(""),
+  manualOverrideReason: z.string().max(2000).optional(),
   complianceChecks: z.object({ identity: z.boolean(), regulatory: z.boolean(), trackRecord: z.boolean() }).optional(),
 });
 

@@ -17,12 +17,15 @@ import { validate, registerSchema, loginSchema, forgotPasswordSchema, resetPassw
 import { config, shouldSkipRateLimit } from "../config.js";
 import { sendPasswordResetEmail, sendWelcomeEmail, sendLoginOtpEmail } from "../email.js";
 import { createAuthenticate } from "../middleware/auth.js";
+import { extractBearerToken, verifyToken } from "../auth.js";
 import { buildRegistrationProfiles } from "../registration.js";
 import { parseRegistration, validateApplicationFiles, saveApplicationFiles } from "../applicationDocuments.js";
 
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
+  // Only failed requests count, so one office network cannot lock out users who sign in correctly.
+  skipSuccessfulRequests: true,
   skip: shouldSkipRateLimit,
   standardHeaders: true,
   legacyHeaders: false,
@@ -39,8 +42,36 @@ const otpLimiter = rateLimit({
   message: { message: "Too many OTP requests. Please wait 15 minutes." },
 });
 
+// Per-account lockout with growing delays. Kept in memory (single API instance);
+// a restart clears it, and the per-IP limiter still applies underneath.
+const FAIL_FREE_ATTEMPTS = 5;
+const failures = new Map(); // email -> { count, lockedUntil, last }
+const MAX_LOCK_MS = 15 * 60 * 1000;
+export function resetLoginFailures() { failures.clear(); }
+function lockRemainingMs(email, now = Date.now()) {
+  const f = failures.get(email);
+  return f && f.lockedUntil > now ? f.lockedUntil - now : 0;
+}
+function recordFailure(email, now = Date.now()) {
+  const f = failures.get(email);
+  const fresh = !f || now - f.last > 60 * 60 * 1000;
+  const count = (fresh ? 0 : f.count) + 1;
+  const lockMs = count > FAIL_FREE_ATTEMPTS ? Math.min(30_000 * 2 ** (count - FAIL_FREE_ATTEMPTS - 1), MAX_LOCK_MS) : 0;
+  failures.set(email, { count, last: now, lockedUntil: now + lockMs });
+  if (failures.size > 5000) for (const [k, v] of failures) if (now - v.last > 60 * 60 * 1000) failures.delete(k);
+}
+
+// The session token travels only in the HttpOnly cookie, never in the response body.
 function buildSessionResponse(user, mfaSetupRequired = false) {
   return { token: createToken(user), user: { ...sanitizeOwnUser(user), mfaSetupRequired } };
+}
+// Readable marker (no secret in it) so the browser can skip the /me call when nobody is signed in.
+const MARKER_OPTIONS = { httpOnly: false, secure: config.nodeEnv === "production", sameSite: "strict", maxAge: 24 * 60 * 60 * 1000 };
+function sendSession(res, session) {
+  const { token, ...body } = session;
+  res.cookie("mm_token", token, COOKIE_OPTIONS);
+  res.cookie("mm_session", "1", MARKER_OPTIONS);
+  return res.json(body);
 }
 
 async function needsMfaSetup(store, user) {
@@ -52,7 +83,7 @@ const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: config.nodeEnv === "production",
   sameSite: "strict",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
+  maxAge: 24 * 60 * 60 * 1000,
 };
 
 export function createAuthRouter(store) {
@@ -118,11 +149,21 @@ export function createAuthRouter(store) {
 
       if (!isEmail(email) || !password) return res.status(400).json({ message: "Email and password are required." });
 
+      // Same response for known and unknown emails, so lockout does not reveal which accounts exist.
+      const locked = shouldSkipRateLimit() ? 0 : lockRemainingMs(email);
+      if (locked) {
+        res.set("Retry-After", String(Math.ceil(locked / 1000)));
+        return res.status(429).json({ message: "Too many failed sign-in attempts. Please wait a moment and try again, or reset your password." });
+      }
+
       const user = await store.findUserByEmail(email);
       // Always run one password hash so unknown emails cannot be told apart by timing.
       const passwordMatches = await verifyPassword(password, user?.passwordHash || DUMMY_PASSWORD_HASH) && Boolean(user);
-      if (!user) return res.status(401).json({ message: "Invalid email or password." });
-      if (!passwordMatches) return res.status(401).json({ message: "Invalid email or password." });
+      if (!user || !passwordMatches) {
+        recordFailure(email);
+        return res.status(401).json({ message: "Invalid email or password." });
+      }
+      failures.delete(email);
 
       if (user.isSuspended) return res.status(403).json({ message: "Your account is suspended. Please contact the administrator." });
       if (!user.isAdmin && (await store.getAdminSettings()).maintenanceMode) return res.status(503).json({ message: "MoneyMinds is undergoing maintenance. Please try again later." });
@@ -154,9 +195,7 @@ export function createAuthRouter(store) {
 
       // Skip email OTP if disabled via EMAIL_OTP_ENABLED=false in .env
       if (!config.emailOtpEnabled) {
-        const session = buildSessionResponse(user, mfaSetupRequired);
-        res.cookie("mm_token", session.token, COOKIE_OPTIONS);
-        return res.json(session);
+        return sendSession(res, buildSessionResponse(user, mfaSetupRequired));
       }
 
       // Generate 4-digit email OTP
@@ -202,14 +241,19 @@ export function createAuthRouter(store) {
       if (user.isSuspended) return res.status(403).json({ message: "Your account has been suspended. Please contact the administrator." });
       if (!user.isAdmin && user.status !== "approved") return res.status(403).json({ message: "Your account is no longer approved." });
 
-      const session = buildSessionResponse(user, await needsMfaSetup(store, user));
-      res.cookie("mm_token", session.token, COOKIE_OPTIONS);
-      res.json(session);
+      sendSession(res, buildSessionResponse(user, await needsMfaSetup(store, user)));
     } catch (error) { next(error); }
   });
 
-  router.post("/logout", (_req, res) => {
+  router.post("/logout", async (req, res) => {
+    // Revoke server-side too, so a copied token stops working immediately.
+    try {
+      const token = req.cookies?.["mm_token"] || extractBearerToken(req.headers.authorization);
+      const payload = token ? verifyToken(token) : null;
+      if (payload?.sub) await store.revokeUserSessions?.(payload.sub);
+    } catch { /* expired or invalid tokens need no revocation */ }
     res.clearCookie("mm_token", { httpOnly: true, secure: config.nodeEnv === "production", sameSite: "strict" });
+    res.clearCookie("mm_session", { httpOnly: false, secure: config.nodeEnv === "production", sameSite: "strict" });
     res.json({ message: "Logged out." });
   });
 

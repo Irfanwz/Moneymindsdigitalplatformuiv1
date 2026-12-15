@@ -21,6 +21,10 @@ export function createAuthenticate(store) {
         return res.status(401).json({ message: "Your session is no longer valid." });
       }
 
+      if (user.tokensValidAfter && !(payload.iatMs > user.tokensValidAfter)) {
+        return res.status(401).json({ message: "Your session is no longer valid." });
+      }
+
       if (user.isSuspended) return res.status(403).json({code:'ACCOUNT_SUSPENDED',message:'Your account is suspended. Please contact the administrator.'});
       if (!user.isAdmin && user.status !== 'approved') return res.status(403).json({message:'An approved account is required.'});
       if (!user.isAdmin && (await store.getAdminSettings()).maintenanceMode) return res.status(503).json({message:'MoneyMinds is undergoing maintenance. Please try again later.'});

@@ -91,7 +91,7 @@ export async function getAiConfigForAdmin() {
 }
 
 export async function saveAiConfig(updates, adminId) {
-  if (!client) throw Object.assign(new Error("AI settings are read-only without database storage. Configure them in .env and restart."),{status:501});
+  if (!client) throw Object.assign(new Error("AI settings are read-only because no database storage is connected. Configure them in .env and restart."),{status:501});
   // Seed a first row from effective settings so a key-only save preserves policy.
   const current = await getAiConfig();
   const patch = {singleton:true,updated_by:adminId,updated_at:new Date().toISOString()};
@@ -109,7 +109,7 @@ export async function saveAiConfig(updates, adminId) {
   }
   const {error} = await client.from("ai_provider_config").upsert(patch,{onConflict:"singleton"});
   if (error) {
-    throw Object.assign(new Error(`AI configuration table unavailable (${error.message}). Please run the database migration in Supabase SQL Editor or configure keys in .env.`),{status:400});
+    throw Object.assign(new Error(`AI settings could not be saved (${error.message}). Check database storage, or configure keys in .env.`),{status:400});
   }
   invalidateAiConfig();
   return getAiConfigForAdmin();

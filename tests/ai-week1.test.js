@@ -3,6 +3,7 @@
  * Covers: config, queryBuilder, memoryStore CRUD, admin API endpoints, live Tavily search
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import { tokenFrom } from "./helpers/sessionToken.js";
 import request from "supertest";
 import { createApp } from "../server/app.js";
 import { createMemoryStore } from "../server/store/memoryStore.js";
@@ -44,7 +45,7 @@ beforeAll(async () => {
   const loginRes = await request(app)
     .post("/api/auth/login")
     .send({ email: "admin@test.local", password: "Admin123!" });
-  adminToken = loginRes.body.token;
+  adminToken = tokenFrom(loginRes);
 });
 
 // ─────────────────────────────────────────────────

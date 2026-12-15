@@ -9,7 +9,12 @@ export async function executeTrackedRun(store, run, work) {
   const claimed = await store.updateAgentRun(run.id,{status:"running",startedAt:new Date().toISOString(),stage:"Starting",progress:5,events},"queued");
   if (!claimed) return store.getAgentRun(run.id);
   const usage=createUsageTracker(async snapshot=>{
-    const saved=await store.updateAgentRun(run.id,{usage:snapshot},"running");
+    // One retry absorbs a transient storage hiccup before the run is failed closed.
+    let saved=await store.updateAgentRun(run.id,{usage:snapshot},"running").catch(()=>null);
+    if(!saved) {
+      await new Promise(r=>setTimeout(r,250));
+      saved=await store.updateAgentRun(run.id,{usage:snapshot},"running");
+    }
     if(!saved) throw new Error("Run is no longer active.");
   }, {store,agentKey:run.agentKey});
   const progress = (stage,value) => {

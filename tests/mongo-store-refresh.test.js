@@ -1,0 +1,145 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// A small in-memory stand-in for the MongoDB driver. Reads take a snapshot when they start and can be
+// held back, which is how a slow network read from Atlas behaves.
+const fake = vi.hoisted(() => ({ collections: new Map(), gate: null, gateCollection: "agent_runs" }));
+
+vi.mock("mongodb", () => {
+  const docsOf = (name) => {
+    if (!fake.collections.has(name)) fake.collections.set(name, []);
+    return fake.collections.get(name);
+  };
+  const clean = (doc, projection = {}) => {
+    const copy = structuredClone(doc);
+    for (const key of Object.keys(projection)) if (projection[key] === 0) delete copy[key];
+    return copy;
+  };
+  const upsert = (docs, field, filterValue, replacement) => {
+    const index = docs.findIndex((d) => d[field] === filterValue);
+    if (index >= 0) docs[index] = structuredClone(replacement);
+    else docs.push(structuredClone(replacement));
+  };
+  class Collection {
+    constructor(name) { this.name = name; }
+    find(_filter, options) {
+      return {
+        toArray: async () => {
+          const snapshot = docsOf(this.name).map((d) => clean(d, options?.projection));
+          if (fake.gate && this.name === fake.gateCollection) await fake.gate;
+          return snapshot;
+        },
+      };
+    }
+    async findOne(_filter, options) {
+      const doc = docsOf(this.name)[0];
+      return doc ? clean(doc, options?.projection) : null;
+    }
+    async createIndex() {}
+    async deleteMany(filter = {}) {
+      const docs = docsOf(this.name);
+      const field = filter._docKey ? "_docKey" : filter.key ? "key" : null;
+      if (!field) { docs.length = 0; return; }
+      const keep = new Set(filter[field].$nin);
+      for (let i = docs.length - 1; i >= 0; i--) if (!keep.has(docs[i][field])) docs.splice(i, 1);
+    }
+    async bulkWrite(ops) {
+      const docs = docsOf(this.name);
+      for (const { replaceOne } of ops) {
+        const field = "_docKey" in replaceOne.filter ? "_docKey" : "key";
+        upsert(docs, field, replaceOne.filter[field], replaceOne.replacement);
+      }
+    }
+    async replaceOne(filter, replacement) {
+      upsert(docsOf(this.name), "_docKey", filter._docKey, replacement);
+    }
+  }
+  class MongoClient {
+    async connect() {}
+    db() { return { collection: (name) => new Collection(name) }; }
+    async close() {}
+  }
+  class GridFSBucket {}
+  return { MongoClient, GridFSBucket };
+});
+
+import { createMongoStore } from "../server/store/mongoStore.js";
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => { resolve = r; });
+  return { promise, resolve };
+}
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+const runsInDb = () => (fake.collections.get("agent_runs") || []).map((d) => d.value);
+
+let store;
+beforeEach(() => {
+  fake.collections = new Map();
+  fake.gate = null;
+  // Only the clock is faked, so timers and promises still run normally.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  store = createMongoStore({ mongoUri: "mongodb://fake", mongoDbName: "test" });
+});
+afterEach(async () => {
+  fake.gate = null;
+  await store.close();
+  vi.useRealTimers();
+});
+
+describe("MongoDB store refresh", () => {
+  it("does not throw away an agent update saved while a refresh is still reading", async () => {
+    const run = await store.createAgentRun({ userId: "u1", agentKey: "verification", targetId: "t1" });
+    await store.updateAgentRun(run.id, { status: "running" }, "queued");
+
+    // The cached data is now old enough to be refreshed, and the refresh read is held back.
+    vi.setSystemTime(Date.now() + 6000);
+    const gate = deferred();
+    fake.gate = gate.promise;
+    const refreshing = store.getAgentRun(run.id);
+    await flush();
+
+    // The agent finishes and saves its result while the refresh is still reading.
+    const saved = await store.updateAgentRun(run.id, { status: "completed", stage: "Complete" }, "running");
+    expect(saved?.status).toBe("completed");
+
+    gate.resolve();
+    await refreshing;
+    fake.gate = null;
+
+    // The finished result must survive, in memory and in the database.
+    expect((await store.getAgentRun(run.id)).status).toBe("completed");
+    expect(runsInDb().find((r) => r.id === run.id)?.status).toBe("completed");
+  });
+
+  it("keeps the next agent update working after such a refresh", async () => {
+    const run = await store.createAgentRun({ userId: "u1", agentKey: "due-diligence", targetId: "t1" });
+
+    vi.setSystemTime(Date.now() + 6000);
+    const gate = deferred();
+    fake.gate = gate.promise;
+    const refreshing = store.getAgentRun(run.id);
+    await flush();
+    // The run starts while the refresh is reading, so the refresh only saw it as "queued".
+    expect(await store.updateAgentRun(run.id, { status: "running", stage: "Starting" }, "queued")).toBeTruthy();
+    gate.resolve();
+    await refreshing;
+    fake.gate = null;
+
+    // This is the save that used to fail with "Run is no longer active": it needs the run to still be "running".
+    const final = await store.updateAgentRun(run.id, { status: "completed" }, "running");
+    expect(final?.status).toBe("completed");
+  });
+
+  it("still picks up changes made by another server once nothing is being written here", async () => {
+    const run = await store.createAgentRun({ userId: "u1", agentKey: "verification", targetId: "t1" });
+
+    // Another server changes the stored run directly.
+    const stored = fake.collections.get("agent_runs").find((d) => d.value.id === run.id);
+    stored.value = { ...stored.value, status: "failed", error: "changed elsewhere" };
+
+    vi.setSystemTime(Date.now() + 6000);
+    const refreshed = await store.getAgentRun(run.id);
+    expect(refreshed.status).toBe("failed");
+    expect(refreshed.error).toBe("changed elsewhere");
+  });
+});

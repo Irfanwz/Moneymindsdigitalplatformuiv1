@@ -52,7 +52,8 @@ export const config = {
   alphaVantageKey: process.env.ALPHA_VANTAGE_KEY ?? "",
   finnhubApiKey: process.env.FINNHUB_API_KEY ?? "",
   // Billing
-  paymentCurrency: (process.env.PAYMENT_CURRENCY ?? "USD").trim().toUpperCase() === "CAD" ? "CAD" : "USD",
+  // The platform sells in Canadian dollars with provincial tax unless PAYMENT_CURRENCY=USD is set explicitly.
+  paymentCurrency: (process.env.PAYMENT_CURRENCY ?? "CAD").trim().toUpperCase() === "USD" ? "USD" : "CAD",
   subscriptionPeriodDays: toNumber(process.env.SUBSCRIPTION_PERIOD_DAYS, 30),
   renewalWindowDays: toNumber(process.env.SUBSCRIPTION_RENEWAL_WINDOW_DAYS, 7),
   platformFeePercent: Math.min(100, Math.max(0, Number(process.env.PLATFORM_FEE_PERCENT ?? 0) || 0)),

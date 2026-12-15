@@ -23,6 +23,12 @@ export const BlogDetailPage: React.FC = () => {
   const nextArticle = currentIndex < BLOG_ARTICLES.length - 1 ? BLOG_ARTICLES[currentIndex + 1] : null;
   const relatedArticles = BLOG_ARTICLES.filter((a) => a.id !== article.id).slice(0, 3);
 
+  useEffect(() => {
+    document.title = `${article.title} | MoneyMinds`;
+    const meta = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (meta) meta.content = article.snippet;
+  }, [article.id]);
+
   // Scroll to top on mount or article change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });

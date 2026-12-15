@@ -42,6 +42,10 @@ import { RequireAdmin, RequireRole, RequireSignedIn } from "@/app/components/aut
 import { Toaster } from "@/app/components/ui/sonner";
 const AdminConsole = lazy(() => import("@/app/components/admin/AdminConsole").then((m) => ({ default: m.AdminConsole })));
 const PaymentComplete = lazy(() => import("@/app/components/shared/PaymentComplete").then((m) => ({ default: m.PaymentComplete })));
+const NotFoundPage = lazy(() => import("@/app/components/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+import { RouteMeta } from "@/app/components/RouteMeta";
+const PrivacyDataPage = lazy(() => import("@/app/components/account/PrivacyDataPage").then((m) => ({ default: m.PrivacyDataPage })));
+const BlogIndexPage = lazy(() => import("@/app/components/blog/BlogIndexPage").then((m) => ({ default: m.BlogIndexPage })));
 const BlogDetailPage = lazy(() => import("@/app/components/blog/BlogDetailPage").then((m) => ({ default: m.BlogDetailPage })));
 const PrivacyPolicyPage = lazy(() => import("@/app/components/legal/PrivacyPolicyPage").then((m) => ({ default: m.PrivacyPolicyPage })));
 const TermsOfAdvisoryPage = lazy(() => import("@/app/components/legal/TermsOfAdvisoryPage").then((m) => ({ default: m.TermsOfAdvisoryPage })));
@@ -65,12 +69,13 @@ export default function App() {
       <AuthProvider>
         <Toaster position="top-right" richColors />
         <BrowserRouter>
+          <RouteMeta />
           <Suspense fallback={<div role="status" aria-live="polite" className="min-h-screen grid place-items-center text-sm text-slate-500">Loading…</div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/advisors" element={<FindAdvisorsPage />} />
             <Route path="/apply" element={<ProfileApplicationPage />} />
-            <Route path="/blogs" element={<BlogDetailPage />} />
+            <Route path="/blogs" element={<BlogIndexPage />} />
             <Route path="/blogs/:id" element={<BlogDetailPage />} />
             <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
@@ -85,6 +90,7 @@ export default function App() {
             <Route element={<RequireSignedIn />}>
               <Route path="/choose-role" element={<RoleSelectionPage />} />
               <Route path="/payments/complete" element={<PaymentComplete/>}/>
+              <Route path="/account/privacy" element={<PrivacyDataPage />} />
             </Route>
 
             <Route element={<RequireRole role="startup" />}>
@@ -143,7 +149,7 @@ export default function App() {
               <Route path="/admin" element={<Navigate to="/admin/dashboard" replace/>}/>
             </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
         </BrowserRouter>

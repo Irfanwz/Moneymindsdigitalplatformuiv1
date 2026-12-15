@@ -184,7 +184,7 @@ export function AdvisorTrainingsPage() {
                   <div><Label>Description *</Label><Textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="What participants will learn..." rows={4} className="mt-2" /></div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><Label>Type *</Label><Select value={formType} onValueChange={(v) => setFormType(v as any)}><SelectTrigger className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free">Free</SelectItem><SelectItem value="paid">Paid</SelectItem></SelectContent></Select></div>
-                    {formType === "paid" && <div><Label>Price (USD)</Label><div className="relative mt-2"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={formPrice} onChange={(e) => setFormPrice(e.target.value)} type="number" placeholder="499" className="pl-10" /></div></div>}
+                    {formType === "paid" && <div><Label>Price (CAD)</Label><div className="relative mt-2"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={formPrice} onChange={(e) => setFormPrice(e.target.value)} type="number" placeholder="499" className="pl-10" /></div></div>}
                   </div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><Label>Format *</Label><Select value={formFormat} onValueChange={setFormFormat}><SelectTrigger className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="online">Online</SelectItem><SelectItem value="in-person">In-Person</SelectItem><SelectItem value="hybrid">Hybrid</SelectItem></SelectContent></Select></div>
@@ -322,7 +322,7 @@ export function AdvisorTrainingsPage() {
             <div><Label>Description *</Label><Textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="What participants will learn..." rows={4} className="mt-2" /></div>
             <div className="grid md:grid-cols-2 gap-4">
               <div><Label>Type *</Label><Select value={formType} onValueChange={(v) => setFormType(v as any)}><SelectTrigger className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free">Free</SelectItem><SelectItem value="paid">Paid</SelectItem></SelectContent></Select></div>
-              {formType === "paid" && <div><Label>Price (USD)</Label><div className="relative mt-2"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={formPrice} onChange={(e) => setFormPrice(e.target.value)} type="number" placeholder="499" className="pl-10" /></div></div>}
+              {formType === "paid" && <div><Label>Price (CAD)</Label><div className="relative mt-2"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={formPrice} onChange={(e) => setFormPrice(e.target.value)} type="number" placeholder="499" className="pl-10" /></div></div>}
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div><Label>Format *</Label><Select value={formFormat} onValueChange={setFormFormat}><SelectTrigger className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="online">Online</SelectItem><SelectItem value="in-person">In-Person</SelectItem><SelectItem value="hybrid">Hybrid</SelectItem></SelectContent></Select></div>

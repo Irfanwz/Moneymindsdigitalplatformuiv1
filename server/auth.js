@@ -42,9 +42,10 @@ export function createToken(user) {
       email: user.email,
       isAdmin: user.isAdmin,
       pv: passwordVersion(user),
+      iatMs: Date.now(),
     },
     config.jwtSecret,
-    { expiresIn: "7d" },
+    { expiresIn: "24h" },
   );
 }
 

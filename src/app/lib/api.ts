@@ -96,7 +96,7 @@ export function login(payload: { email: string; password: string; otp?: string }
 }
 
 export function verifyLoginOtp(email: string, otp: string) {
-  return request<{ token: string; user: AuthUser }>("/api/auth/verify-login-otp", {
+  return request<{ user: AuthUser }>("/api/auth/verify-login-otp", {
     method: "POST",
     body: JSON.stringify({ email, otp }),
   });
@@ -145,6 +145,7 @@ export function updateUserApproval(
     adminNotes: string;
     rejectionReason: string;
     complianceChecks?: { identity: boolean; regulatory: boolean; trackRecord: boolean };
+    manualOverrideReason?: string;
   },
 ) {
   return request<{ message: string; user: AuthUser }>(`/api/admin/users/${userId}/approval`, {

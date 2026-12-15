@@ -540,10 +540,8 @@ function AdvisorCard({
   const loc = getAdvisorLocationDetails(advisor.location);
   const specLabel = SPECIALIZATION_LABELS[advisor.specialization] ?? advisor.specialization ?? advisor.title;
   const avatarPhoto = getAdvisorAvatar(advisor);
-  const totalMembers = advisor.membersCount || (advisor.clientsHelped ? Math.min(advisor.clientsHelped, 12) : 7);
-  const members = advisor.members && advisor.members.length > 0 
-    ? advisor.members 
-    : DEFAULT_MEMBERS_POOL.slice(0, 5);
+  const totalMembers = advisor.membersCount || 0;
+  const members = advisor.members || [];
 
   return (
     <div className="rounded-2xl overflow-hidden bg-white dark:bg-[#0c1424] border border-slate-200/90 dark:border-slate-800 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
@@ -703,10 +701,8 @@ function AdvisorListItem({
   const loc = getAdvisorLocationDetails(advisor.location);
   const specLabel = SPECIALIZATION_LABELS[advisor.specialization] ?? advisor.specialization ?? advisor.title;
   const avatarPhoto = getAdvisorAvatar(advisor);
-  const totalMembers = advisor.membersCount || (advisor.clientsHelped ? Math.min(advisor.clientsHelped, 12) : 7);
-  const members = advisor.members && advisor.members.length > 0 
-    ? advisor.members 
-    : DEFAULT_MEMBERS_POOL.slice(0, 5);
+  const totalMembers = advisor.membersCount || 0;
+  const members = advisor.members || [];
 
   return (
     <div className="rounded-2xl bg-white dark:bg-[#0c1424] border border-slate-200/90 dark:border-slate-800 hover:border-cyan-500/40 shadow-sm hover:shadow-xl transition-all duration-300 p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 group">
@@ -832,7 +828,7 @@ export function FindAdvisorsPage({ userRole }: FindAdvisorsPageProps) {
     setIsLoading(true);
     try {
       let list: any[] = [];
-      if (session?.token) {
+      if (session?.user) {
         try {
           const res = await searchAdvisors((session?.token ?? ""), params);
           if (res?.advisors && res.advisors.length > 0) {
@@ -848,15 +844,10 @@ export function FindAdvisorsPage({ userRole }: FindAdvisorsPageProps) {
           }
         } catch {}
       }
-      // Merge with default comprehensive catalog so all 24+ verified advisors always show
-      if (list.length < DEFAULT_DIRECTORY_ADVISORS.length) {
-        const existingIds = new Set(list.map((a) => a.id || a.userId));
-        const missing = DEFAULT_DIRECTORY_ADVISORS.filter((a) => !existingIds.has(a.id) && !existingIds.has(a.userId));
-        list = [...list, ...missing];
-      }
-      setAdvisors(list.length > 0 ? list : DEFAULT_DIRECTORY_ADVISORS);
+      // Only real advisors are shown; an empty directory is shown as empty, never padded with samples.
+      setAdvisors(list);
     } catch {
-      setAdvisors(DEFAULT_DIRECTORY_ADVISORS);
+      setAdvisors([]);
     } finally {
       setIsLoading(false);
     }

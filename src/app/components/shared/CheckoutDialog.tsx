@@ -142,7 +142,7 @@ export function CheckoutDialog({
     }
   }
 
-  const currency = quote?.currency || billing?.currency || "USD";
+  const currency = quote?.currency || billing?.currency || "CAD";
   return (
     <Dialog open={open} onOpenChange={(value) => !value && !busy && onClose()}>
       <DialogContent>

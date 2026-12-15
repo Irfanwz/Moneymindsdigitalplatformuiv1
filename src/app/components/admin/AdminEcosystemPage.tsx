@@ -657,7 +657,7 @@ export function AdminEcosystemPage() {
 
       {/* Full Detail Dialog */}
       <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
-        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto rounded-none">
+        <DialogContent className="admin-ui max-w-3xl max-h-[88vh] overflow-y-auto rounded-none">
           {selectedItem && (
             <>
               <DialogHeader>

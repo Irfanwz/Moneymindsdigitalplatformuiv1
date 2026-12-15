@@ -36,6 +36,7 @@ vi.mock("../server/email.js", () => ({
 }));
 let app, store, user, training, intent;
 beforeEach(async () => {
+  config.paymentCurrency = "USD"; // CAD with provincial tax is the production default; these cases pre-date it
   config.stripeSecretKey = "sk_test_fixture_only";
   config.stripeWebhookSecret = "whsec_fixture_only";
   store = createMemoryStore();

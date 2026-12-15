@@ -55,6 +55,7 @@ export function createAdminRouter(store) {
 
       await store.adminMutate(req.auth.userId,'user.approval',userId, {
         status, approvedRoles, adminNotes, rejectionReason, approvedBy: req.auth.userId,
+        ...(trimText(req.body?.manualOverrideReason) && { manualOverrideReason: trimText(req.body.manualOverrideReason) }),
       });
       const updatedUser = await store.findUserById(userId);
 

@@ -42,6 +42,7 @@ describe("go-live hardening", () => {
     const store = createMemoryStore();
     const admin = await store.ensureAdminAccount({ fullName: "Admin", email: "a@example.test", passwordHash: await hashPassword("FirstPass123!") });
     const applicant = await store.createUserProfile({ fullName: "Applicant", email: "p@example.test", passwordHash: "x", requestedRoles: ["startup"] });
+    await store.adminMutate(admin.id, "settings.update", "platform", { registrationOpen: true, maintenanceMode: false, requireBackgroundCheck: false });
     const app = createApp(store, { backgroundJobs: false });
     const approve = (extra) => request(app).patch(`/api/admin/users/${applicant.id}/approval`)
       .set({ Authorization: `Bearer ${createToken(admin)}` }).send({ status: "approved", approvedRoles: ["startup"], ...extra });

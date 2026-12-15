@@ -23,6 +23,7 @@ async function member(name, roles, password = "Passw0rd!123") {
 }
 
 beforeEach(async () => {
+  config.paymentCurrency = "USD"; // CAD with provincial tax is the production default; these cases pre-date it
   store = createMemoryStore();
   advisor = await member("advisor", ["advisor"]);
   investor = await member("investor", ["investor"]);

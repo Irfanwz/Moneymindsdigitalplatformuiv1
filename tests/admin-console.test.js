@@ -32,6 +32,7 @@ beforeAll(async () => {
   passwordHash = await hashPassword("Fixture123!");
 });
 beforeEach(async () => {
+  config.paymentCurrency = "USD"; // CAD with provincial tax is the production default; this case pre-dates it
   store = createMemoryStore();
   admin = await store.ensureAdminAccount({
     fullName: "Admin",
@@ -216,6 +217,25 @@ describe("Admin console permissions and persistence", () => {
       "startup",
     ]);
     expect((await store.listAdminAudit())[0].action).toBe("user.approval");
+  });
+  it("lets only a super admin approve manually, with an audited reason, when the background check cannot complete", async () => {
+    await action(admin, "settings.update", "platform", { ...settings, requireBackgroundCheck: true }).expect(200);
+    const checks = { identity: true, regulatory: true, trackRecord: true };
+    const approve = (extra = {}) =>
+      request(app)
+        .patch(`/api/admin/users/${user.id}/approval`)
+        .set(auth(admin))
+        .send({ status: "approved", approvedRoles: ["startup"], adminNotes: "Verified by video call and registry", complianceChecks: checks, ...extra });
+    // A failed AI run is not a completed check.
+    await store.createVerification(user.id);
+    await store.updateVerification(user.id, { status: "failed", summary: "providers down" });
+    await approve().expect(400);
+    await approve({ manualOverrideReason: "too short" }).expect(400);
+    await approve({ manualOverrideReason: "AI providers down; identity confirmed by video call 8 Dec." }).expect(200);
+    const audit = (await store.listAdminAudit())[0];
+    expect(audit.action).toBe("user.approval");
+    expect(audit.details.manualOverride).toBe(true);
+    expect(audit.details.manualOverrideReason).toContain("video call");
   });
   it("requires a rejection reason and blocks old sessions after rejection", async () => {
     await request(app)

@@ -71,6 +71,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let isActive = true;
 
     async function validateSession() {
+      // No session marker means nobody is signed in: skip the request (and its 401 console error).
+      if (typeof document !== "undefined" && !/(?:^|;\s*)mm_session=1/.test(document.cookie)) {
+        if (isActive) { setSession(null); setIsLoading(false); }
+        return;
+      }
       try {
         // Cookie is sent automatically — no token needed here
         const response = await getCurrentUser();
@@ -100,8 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async login(email, password, otp) {
       const response = await loginRequest({ email, password, otp });
       // EMAIL_OTP_ENABLED=false bypass: server returns {token, user} directly
-      if (response.token && response.user) {
-        const nextSession = { token: response.token, user: mergeCurrentRole(null, response.user) };
+      if (response.user && !response.code) {
+        const nextSession = { token: null, user: mergeCurrentRole(null, response.user) };
         setSession(nextSession);
         return { code: "LOGIN_SUCCESS", message: "Signed in.", session: nextSession };
       }
@@ -110,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async verifyLoginOtp(email, otp) {
       const response = await verifyLoginOtpRequest(email, otp);
       const nextSession = {
-        token: response.token,
+        token: null,
         user: mergeCurrentRole(null, response.user),
       };
       setSession(nextSession);

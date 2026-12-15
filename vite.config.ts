@@ -44,7 +44,6 @@ export default defineConfig({
             "@radix-ui/react-popover",
             "cmdk",
           ],
-          "vendor-charts": ["recharts"],
           "vendor-mui": ["@mui/material", "@mui/icons-material"],
           "vendor-motion": ["motion", "framer-motion"],
         },

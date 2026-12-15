@@ -42,7 +42,6 @@ import {
   Terminal,
   ShieldCheck,
 } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/app/components/ui/button";
 import { Card } from "@/app/components/ui/card";
 import { Badge } from "@/app/components/ui/badge";
@@ -282,7 +281,7 @@ const BLOGS = [
   {
     id: "blog-3",
     title: "Macro Horizons: Liquidity, Fed Policy & Startup Valuations",
-    category: "Macro Intelligence",
+    category: "Founder Finance",
     date: "November 05, 2026",
     readTime: "4 min read",
     snippet: "An analysis of private equity dry powder, debt multiples, and valuation discipline for seed & growth tech founders.",
@@ -296,7 +295,8 @@ export function LandingPage() {
   const [mounted, setMounted] = useState(false);
   const [marketData, setMarketData] = useState<any>(null);
   const [platformStats, setPlatformStats] = useState<any>(null);
-  const [publicAdvisors, setPublicAdvisors] = useState<any[]>(FEATURED_ADVISORS);
+  const [publicAdvisors, setPublicAdvisors] = useState<any[]>([]);
+  const [publicStartups, setPublicStartups] = useState<any[]>([]);
   const [activeStoryAct, setActiveStoryAct] = useState<"crisis" | "engine" | "ecosystem">("engine");
   const [loading, setLoading] = useState(true);
   const [showLoader, setShowLoader] = useState(true);
@@ -313,35 +313,35 @@ export function LandingPage() {
         const token = localStorage.getItem("token") || localStorage.getItem("auth_token");
         const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
-        const [marketRes, statsRes, advisorsRes] = await Promise.all([
+        const [marketRes, statsRes, advisorsRes, startupsRes] = await Promise.all([
           fetch("/api/public/market").then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch("/api/public/stats").then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch("/api/public/advisors", { headers: authHeaders }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch("/api/public/startups").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         ]);
+        if (startupsRes?.startups) setPublicStartups(startupsRes.startups);
         if (marketRes) setMarketData(marketRes);
         if (statsRes) setPlatformStats(statsRes);
         if (advisorsRes?.advisors && advisorsRes.advisors.length > 0) {
           const mapped = advisorsRes.advisors.map((adv: any, idx: number) => ({
             id: adv.id || `adv-db-${idx}`,
             name: adv.name,
-            title: adv.title || "Financial & Venture Strategist",
-            location: adv.location || "Global Advisor",
+            title: adv.title || "Financial Advisor",
+            location: adv.location || "",
             avatar: adv.avatarUrl || adv.photoUrl || null,
-            experience: adv.yearsExperience ? `${adv.yearsExperience}+ Years` : "8+ Years",
+            experience: adv.yearsExperience ? `${adv.yearsExperience}+ Years` : "",
             specialization: Array.isArray(adv.specialization)
               ? adv.specialization
               : typeof adv.specialization === "string" && adv.specialization
               ? [adv.specialization]
-              : ["Growth Strategy", "Cap Table"],
+              : [],
             verified: true,
-            realSubscribers: adv.clientsHelped ? `${adv.clientsHelped * 45}` : "1,450",
-            realCredibility: adv.credibilityScore ? `${adv.credibilityScore}/100` : "95/100",
-            winRate: "79%",
+            realSubscribers: "—",
+            realCredibility: adv.credibilityScore ? `${adv.credibilityScore}/100` : "—",
+            winRate: "—",
             bio: adv.bio || "Certified financial advisor guiding growth enterprises and venture portfolios.",
-            membersCount: adv.membersCount || (7 + (idx % 3)),
-            members: adv.members && adv.members.length > 0 
-              ? adv.members 
-              : DEFAULT_ADVISORY_MEMBERS.slice((idx * 2) % 3, ((idx * 2) % 3) + 5),
+            membersCount: adv.membersCount || 0,
+            members: adv.members || [],
           }));
           setPublicAdvisors(mapped);
         }
@@ -838,7 +838,7 @@ export function LandingPage() {
                 <div>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Verified Platform Minds</p>
                   <p className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5 font-mono">
-                    {platformStats?.totalUsers ? `${platformStats.totalUsers.toLocaleString()} Active` : "329 Active"}
+                    {platformStats?.totalUsers ? `${platformStats.totalUsers.toLocaleString()} Active` : "—"}
                   </p>
                 </div>
               </div>
@@ -869,7 +869,7 @@ export function LandingPage() {
                 <div>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Vetted Startups</p>
                   <p className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5 font-mono">
-                    {platformStats?.startups ? `${platformStats.startups.toLocaleString()} Companies` : "123 Companies"}
+                    {platformStats?.startups ? `${platformStats.startups.toLocaleString()} Companies` : "—"}
                   </p>
                 </div>
               </div>
@@ -900,7 +900,7 @@ export function LandingPage() {
                 <div>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Audited Signals</p>
                   <p className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5 font-mono">
-                    {platformStats?.verifiedAccuracy ?? "94.2%"} Verified
+                    {platformStats?.verifiedAccuracy ?? "—"} Verified
                   </p>
                 </div>
               </div>
@@ -1623,7 +1623,7 @@ export function LandingPage() {
 
           {/* The 7-Card Animated Fan (Restored Curated Startups with Instant 0ms Load) */}
           <div className="venture-fan" id="venture-fan">
-            {FEATURED_STARTUPS.map((startup) => (
+            {publicStartups.map((startup) => (
               <article
                 key={startup.id}
                 tabIndex={0}
@@ -1720,7 +1720,7 @@ export function LandingPage() {
           <div className="text-center max-w-3xl mx-auto mb-14">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/25 tracking-wider uppercase mb-3 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 animate-pulse"></span>
-              Immutable Financial Truth Engine
+              Timestamped Track Records
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mt-1 mb-4 leading-tight">
               Our Story: Restoring Trust in Financial Intelligence
@@ -1812,13 +1812,13 @@ export function LandingPage() {
                     </div>
                     <div>
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white">The MoneyMinds Standard</h3>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">Cryptographically Audited Financial Truth</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">Checked and Dated Financial Track Records</p>
                     </div>
                   </div>
                   <ul className="space-y-3.5 text-sm text-slate-600 dark:text-slate-300">
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-emerald-500 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
-                      <span><strong className="text-slate-900 dark:text-white">Immutable Ledger Hashing:</strong> Every forecast, thesis, and cap table recommendation is timestamped on creation; records cannot be deleted or altered.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Timestamped Records:</strong> Every forecast is saved with the date it was made, so results can be checked against what was actually predicted.</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-emerald-500 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
@@ -1830,7 +1830,7 @@ export function LandingPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-emerald-500 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
-                      <span><strong className="text-slate-900 dark:text-white">Institutional Confidentiality:</strong> Public transparency for track records, paired with complete zero-knowledge dealroom privacy for investors.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Institutional Confidentiality:</strong> Public transparency for track records, paired with privacy controls that let investors decide what others can see.</span>
                     </li>
                   </ul>
                 </div>
@@ -1857,9 +1857,9 @@ export function LandingPage() {
                       <span className="text-[11px] font-mono font-bold text-purple-700 dark:text-purple-400 bg-purple-50 dark:bg-purple-500/15 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-500/30">STAGE 02</span>
                       <Lock className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Cryptographic Seal</h4>
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">Timestamp</h4>
                     <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                      SHA-256 hash generated in 15ms. The signal is permanently locked and assigned an immutable block ID.
+                      The signal is saved with its creation time so it can be reviewed later against real results.
                     </p>
                   </div>
 
@@ -1903,10 +1903,10 @@ export function LandingPage() {
                       ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"} ({typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"} 24h) | Variance: +0.21%
                     </div>
                     <div className="text-slate-400 pl-4">
-                      ├─ Cryptographic Seal: sha256:7b92ac4f8810e42d... | Status: IMMUTABLE &amp; UNEDITED
+                      ├─ Timestamp saved | Status: RECORDED
                     </div>
                     <div className="text-emerald-400 pl-4 font-bold">
-                      └─ AUDIT RESULT: MATHEMATICALLY RESOLVED • ACCURACY: {platformStats?.verifiedAccuracy || "94.2%"} • CREDIBILITY BOOST: +0.8
+                      └─ AUDIT RESULT: MATHEMATICALLY RESOLVED • ACCURACY: {platformStats?.verifiedAccuracy || "n/a"} • CREDIBILITY BOOST: +0.8
                     </div>
                   </div>
                 </div>
@@ -1958,13 +1958,13 @@ export function LandingPage() {
                       <Lock className="w-6 h-6" />
                     </div>
                     <span className="text-xs font-mono font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">For Institutional Investors</span>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1 mb-3">Zero-Knowledge Privacy</h3>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1 mb-3">Investor Privacy Controls</h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                      Access high-signal venture dealflow with pre-audited metrics. Unlike traditional networks, institutional allocations and deal terms remain strictly confidential in private dealrooms.
+                      Access high-signal venture dealflow with pre-audited metrics. Unlike traditional networks, investors choose how much of their profile is visible, and contact requests need their approval.
                     </p>
                   </div>
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-purple-600 dark:text-purple-400 flex items-center gap-1">
-                    <span>Zero Leakage Guarantees</span>
+                    <span>You Control Your Visibility</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </div>
@@ -1975,27 +1975,27 @@ export function LandingPage() {
           {/* Live Platform Integrity Telemetry Counters */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none text-center">
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.verifiedAccuracy || "94.2%"}</div>
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.verifiedAccuracy || "—"}</div>
               <div className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 mt-1">Verified Benchmark Accuracy</div>
               <div className="text-[10px] text-slate-500 mt-0.5">Audited by Continuous Cron</div>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none text-center">
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">15ms</div>
-              <div className="text-xs font-semibold text-purple-600 dark:text-purple-400 mt-1">Immutable Hash Latency</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">SHA-256 Timestamping</div>
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">24/7</div>
+              <div className="text-xs font-semibold text-purple-600 dark:text-purple-400 mt-1">Continuous Checking</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Automated result checks</div>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none text-center">
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.startups ? `${platformStats.startups}+` : "123+"}</div>
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.startups ? `${platformStats.startups}` : "—"}</div>
               <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Vetted Startups Tracked</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Across {platformStats?.totalUsers ? `${platformStats.totalUsers}` : "329"} Platform Minds</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Across {platformStats?.totalUsers ? `${platformStats.totalUsers}` : "—"} Platform Minds</div>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none text-center">
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.signalsCount ? `${platformStats.signalsCount}+` : "842+"}</div>
-              <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 mt-1">Immutable Signal Records</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">0% Deleted Record Policy</div>
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">{platformStats?.signalsCount ? `${platformStats.signalsCount}` : "—"}</div>
+              <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 mt-1">Signal Records</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Saved with timestamps</div>
             </div>
           </div>
         </div>
@@ -2247,7 +2247,7 @@ export function LandingPage() {
               <span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b-2 border-r-2 border-purple-500 opacity-60 group-hover:opacity-100 transition-opacity" />
 
               <div>
-                {/* Interactive Zero-Knowledge Encryption Visualization Header */}
+                {/* Investor card header */}
                 <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#070b15] relative overflow-hidden">
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-[11px] font-mono font-bold text-purple-700 dark:text-purple-400 bg-purple-500/10 px-2.5 py-0.5 border border-purple-500/25 tracking-wider uppercase">
@@ -2255,33 +2255,33 @@ export function LandingPage() {
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-ping" />
-                      ZERO-KNOWLEDGE
+                      PRIVATE BY DEFAULT
                     </span>
                   </div>
 
                   {/* Cryptographic Dealroom Telemetry Visual */}
                   <div className="space-y-3 font-mono">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-500 dark:text-slate-400">Dealroom Protocol:</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Profile Visibility:</span>
                       <span className="text-xs font-bold text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 border border-purple-500/30">
-                        100% CONFIDENTIAL
+                        YOU DECIDE
                       </span>
                     </div>
 
                     {/* Masked Cryptographic Hash Terminal Box */}
                     <div className="h-14 w-full bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col justify-center text-[10px] text-slate-400 space-y-1">
                       <div className="text-purple-600 dark:text-purple-400 truncate">
-                        [ENCRYPTED DEALROOM] #DR-8802
+                        [PRIVATE INVESTOR PROFILE]
                       </div>
                       <div className="text-slate-500 truncate">
-                        ALLOCATION: $500,000 • TICKET [MASKED]
+                        DETAILS [HIDDEN UNTIL YOU APPROVE]
                       </div>
                     </div>
 
                     {/* Data Leakage Policy */}
                     <div className="flex items-center justify-between text-[11px] pt-1">
-                      <span className="text-slate-500 dark:text-slate-400">Data Leakage Risk:</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">0.00% Zero Leakage</span>
+                      <span className="text-slate-500 dark:text-slate-400">Contact Requests:</span>
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">Need your approval</span>
                     </div>
                   </div>
                 </div>
@@ -2298,17 +2298,17 @@ export function LandingPage() {
                   </div>
 
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                    Review pre-vetted venture dealflow with verified pitch deck figures, audited cap tables, and institutional signal feeds. Keep allocations strictly confidential in encrypted private dealrooms.
+                    Review pre-vetted venture dealflow with verified pitch deck figures, audited cap tables, and institutional signal feeds. Keep your profile private and approve who can contact you.
                   </p>
 
                   <div className="space-y-3 mb-8 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-start gap-2.5">
                       <span className="text-purple-500 font-bold mt-0.5">■</span>
-                      <span><strong className="text-slate-900 dark:text-white">100% Zero-Knowledge Confidentiality:</strong> Your identity, capital deployed, and pipeline remain strictly invisible without your consent.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Privacy Controls:</strong> Choose what other members see, and approve connection requests before anyone can contact you.</span>
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="text-purple-500 font-bold mt-0.5">■</span>
-                      <span><strong className="text-slate-900 dark:text-white">Audited Pre-Seed to Series A Dealflow:</strong> Cut diligence time by 80% with verified ARR, APV, and cap table models.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Audited Pre-Seed to Series A Dealflow:</strong> Review startups that have been checked by our team.</span>
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="text-purple-500 font-bold mt-0.5">■</span>

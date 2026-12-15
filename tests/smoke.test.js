@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { tokenFrom } from "./helpers/sessionToken.js";
 import request from "supertest";
 import { createApp } from "../server/app.js";
 import { createMemoryStore } from "../server/store/memoryStore.js";
@@ -55,9 +56,10 @@ describe("Auth", () => {
       .post("/api/auth/login")
       .send({ email: "admin@test.local", password: "Admin123!" });
     expect(res.status).toBe(200);
-    expect(res.body.token).toBeTruthy();
+    expect(res.body.token).toBeUndefined();
     expect(res.body.user.isAdmin).toBe(true);
-    adminToken = res.body.token;
+    adminToken = tokenFrom(res);
+    expect(adminToken).toBeTruthy();
   });
 
   it("POST /api/auth/login succeeds for approved user", async () => {
@@ -65,8 +67,9 @@ describe("Auth", () => {
       .post("/api/auth/login")
       .send({ email: "user@test.local", password: "Password123!" });
     expect(res.status).toBe(200);
-    expect(res.body.token).toBeTruthy();
-    userToken = res.body.token;
+    expect(res.body.token).toBeUndefined();
+    userToken = tokenFrom(res);
+    expect(userToken).toBeTruthy();
   });
 
   it("GET /api/auth/me returns current user", async () => {

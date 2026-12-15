@@ -1,5 +1,7 @@
 import { MongoClient, GridFSBucket } from "mongodb";
 import { createMemoryStore } from "./memoryStore.js";
+import { createMongoAiConfigClient } from "./mongoAiConfig.js";
+import { setAiConfigClient } from "../services/aiConfigStore.js";
 
 const ARRAY_COLLECTIONS = [
   ["users", "users"],
@@ -27,6 +29,8 @@ const ARRAY_COLLECTIONS = [
   ["reviews", "admin_reviews"],
   ["moderation", "content_moderation"],
   ["roleRequests", "admin_role_requests"],
+  ["messages", "messages"],
+  ["sessions", "advisory_sessions"],
 ];
 
 const MAP_COLLECTIONS = [
@@ -99,6 +103,13 @@ const READ_ONLY_METHODS = new Set([
   "listAdminAudit",
   "listContentModeration",
   "listAdminRoleRequests",
+  "listMessages",
+  "listMessagesForUser",
+  "findSession",
+  "listSessionsForUser",
+  "listSessionsForAdvisor",
+  "exportUserData",
+  "accountDeletionBlockers",
 ]);
 
 function keyForItem(item, index) {
@@ -147,6 +158,8 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     reviews: [],
     moderation: [],
     roleRequests: [],
+    messages: [],
+    sessions: [],
   };
 
   const mem = createMemoryStore(shared);
@@ -156,39 +169,49 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
   let lastLoadedAt = 0;
   let writeChain = Promise.resolve();
   const lastSnapshots = new Map();
+  // Counts store writes (start and finish). If it moves while we read from MongoDB, the data we
+  // read may already be out of date, so it must not replace the in-memory state.
+  let writeEpoch = 0;
 
   async function hydrateAll() {
-    // Hydrate array collections
-    await Promise.all(
-      ARRAY_COLLECTIONS.map(async ([stateKey, colName]) => {
-        const docs = await db
-          .collection(colName)
-          .find({}, { projection: { _id: 0, _docKey: 0 } })
-          .toArray();
-        shared[stateKey].splice(0, shared[stateKey].length, ...docs);
-        lastSnapshots.set(stateKey, JSON.stringify(shared[stateKey]));
-      }),
+    const epochAtStart = writeEpoch;
+    // Fetch everything first without touching the in-memory state. Reading from Atlas takes time,
+    // and agent runs keep saving progress meanwhile. Overwriting memory afterwards used to throw
+    // those saves away (runs stuck "running", results reverting to an older state).
+    const arrayDocs = await Promise.all(
+      ARRAY_COLLECTIONS.map(async ([stateKey, colName]) => [
+        stateKey,
+        await db.collection(colName).find({}, { projection: { _id: 0, _docKey: 0 } }).toArray(),
+      ]),
     );
-
-    // Hydrate Map collections
-    await Promise.all(
-      MAP_COLLECTIONS.map(async ([stateKey, colName]) => {
-        const docs = await db
-          .collection(colName)
-          .find({}, { projection: { _id: 0 } })
-          .toArray();
-        shared[stateKey].clear();
-        for (const d of docs) {
-          if (d.key !== undefined) shared[stateKey].set(d.key, d.value);
-        }
-        lastSnapshots.set(stateKey, JSON.stringify([...shared[stateKey].entries()]));
-      }),
+    const mapDocs = await Promise.all(
+      MAP_COLLECTIONS.map(async ([stateKey, colName]) => [
+        stateKey,
+        await db.collection(colName).find({}, { projection: { _id: 0 } }).toArray(),
+      ]),
     );
-
-    // Hydrate singleton adminSettings
     const settingsDoc = await db
       .collection("admin_settings")
       .findOne({ _docKey: "singleton" }, { projection: { _id: 0, _docKey: 0 } });
+
+    // From here on there is no await, so nothing can change memory while we apply the result.
+    // If anything was changed locally and not yet saved, keep it: the next sync saves it first.
+    if (lastLoadedAt > 0 && (writeEpoch !== epochAtStart || isDirty())) {
+      lastLoadedAt = Date.now();
+      return;
+    }
+
+    for (const [stateKey, docs] of arrayDocs) {
+      shared[stateKey].splice(0, shared[stateKey].length, ...docs);
+      lastSnapshots.set(stateKey, JSON.stringify(shared[stateKey]));
+    }
+    for (const [stateKey, docs] of mapDocs) {
+      shared[stateKey].clear();
+      for (const d of docs) {
+        if (d.key !== undefined) shared[stateKey].set(d.key, d.value);
+      }
+      lastSnapshots.set(stateKey, JSON.stringify([...shared[stateKey].entries()]));
+    }
     if (settingsDoc) {
       Object.keys(shared.adminSettings).forEach((k) => delete shared.adminSettings[k]);
       Object.assign(shared.adminSettings, settingsDoc);
@@ -223,9 +246,24 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     }
     await loadPromise;
     if (refreshIfStale && Date.now() - lastLoadedAt > 5000) {
-      await writeChain;
+      // Flush local changes first: re-hydrating over unsynced rows (e.g. a running agent run)
+      // made later updates fail with "Run is no longer active".
+      await scheduleSync();
+      if (isDirty()) {
+        // Storage is failing: keep serving the in-memory state rather than overwrite it.
+        lastLoadedAt = Date.now();
+        return;
+      }
       await hydrateAll();
     }
+  }
+
+  function isDirty() {
+    return (
+      ARRAY_COLLECTIONS.some(([k]) => lastSnapshots.get(k) !== JSON.stringify(shared[k])) ||
+      MAP_COLLECTIONS.some(([k]) => lastSnapshots.get(k) !== JSON.stringify([...shared[k].entries()])) ||
+      lastSnapshots.get("adminSettings") !== JSON.stringify(shared.adminSettings)
+    );
   }
 
   async function syncDirtyCollections() {
@@ -235,7 +273,6 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     for (const [stateKey, colName] of ARRAY_COLLECTIONS) {
       const currentJson = JSON.stringify(shared[stateKey]);
       if (lastSnapshots.get(stateKey) === currentJson) continue;
-      lastSnapshots.set(stateKey, currentJson);
       const items = shared[stateKey];
       ops.push(
         (async () => {
@@ -258,7 +295,7 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
           });
           await col.bulkWrite(bulk, { ordered: false });
           await col.deleteMany({ _docKey: { $nin: keys } });
-        })(),
+        })().then(() => lastSnapshots.set(stateKey, currentJson)),
       );
     }
 
@@ -266,7 +303,6 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
       const entries = [...shared[stateKey].entries()];
       const currentJson = JSON.stringify(entries);
       if (lastSnapshots.get(stateKey) === currentJson) continue;
-      lastSnapshots.set(stateKey, currentJson);
       ops.push(
         (async () => {
           const col = db.collection(colName);
@@ -284,26 +320,29 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
           }));
           await col.bulkWrite(bulk, { ordered: false });
           await col.deleteMany({ key: { $nin: keys } });
-        })(),
+        })().then(() => lastSnapshots.set(stateKey, currentJson)),
       );
     }
 
     const settingsJson = JSON.stringify(shared.adminSettings);
     if (lastSnapshots.get("adminSettings") !== settingsJson) {
-      lastSnapshots.set("adminSettings", settingsJson);
       ops.push(
         db.collection("admin_settings").replaceOne(
           { _docKey: "singleton" },
           { ...shared.adminSettings, _docKey: "singleton" },
           { upsert: true },
-        ),
+        ).then(() => lastSnapshots.set("adminSettings", settingsJson)),
       );
     }
 
-    if (ops.length > 0) await Promise.all(ops);
+    // Settle every write so one failing collection cannot hide the others, then surface the failure.
+    const results = await Promise.allSettled(ops);
+    const failed = results.find((r) => r.status === "rejected");
+    if (failed) throw failed.reason;
   }
 
   function scheduleSync() {
+    // The chain itself never rejects; a failed collection stays "dirty" and is retried on the next sync.
     writeChain = writeChain.then(() => syncDirtyCollections()).catch((err) => {
       console.error("[MongoStore] Sync error:", err?.message || err);
     });
@@ -348,12 +387,20 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     } else {
       wrapped[name] = async (...args) => {
         await ensureLoaded();
-        const result = await fn(...args);
-        await scheduleSync();
-        return result;
+        writeEpoch++;
+        try {
+          const result = await fn(...args);
+          await scheduleSync();
+          return result;
+        } finally {
+          writeEpoch++;
+        }
       };
     }
   }
+
+  // Provider settings live in MongoDB too: editable and audited from the admin panel.
+  setAiConfigClient(createMongoAiConfigClient(() => wrapped.getDb()));
 
   return wrapped;
 }

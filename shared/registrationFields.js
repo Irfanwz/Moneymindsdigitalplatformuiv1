@@ -1,3 +1,4 @@
+import { COUNTRIES } from "./countries.js";
 // Registration field definitions are shared by the form, review screen and API validation.
 const field = (key, label, required = false, type = "text", extra = {}) => ({
   key,
@@ -38,10 +39,10 @@ export const commonRegistrationFields = [
   }),
   field("phone", "Phone number", true, "tel", {
     autoComplete: "tel",
-    placeholder: "+92 300 1234567",
+    placeholder: "+1 416 555 0123",
   }),
   field("city", "City", true, "text", { autoComplete: "address-level2" }),
-  field("country", "Country", true, "text", { autoComplete: "country-name" }),
+  field("country", "Country", true, "select", { options: COUNTRIES, autoComplete: "country-name" }),
 ];
 export const registrationSections = {
   investor: {
@@ -66,8 +67,8 @@ export const registrationSections = {
       field("website", "Website", false, "url"),
       field("industries", "Preferred industries", false, "list"),
       field("preferredStage", "Preferred startup stages"),
-      field("minInvestment", "Minimum investment (USD)", false, "number"),
-      field("maxInvestment", "Maximum investment (USD)", false, "number"),
+      field("minInvestment", "Minimum investment (CAD)", false, "number"),
+      field("maxInvestment", "Maximum investment (CAD)", false, "number"),
     ],
     collections: [],
   },
@@ -93,8 +94,8 @@ export const registrationSections = {
       field("linkedin", "Company LinkedIn", false, "url"),
       field("foundedYear", "Founding year", false, "year"),
       field("teamSize", "Team size", false, "integer", { min: 1 }),
-      field("totalRaised", "Funding raised (USD)", false, "number"),
-      field("fundingGoal", "Funding sought (USD)", false, "number"),
+      field("totalRaised", "Funding raised (CAD)", false, "number"),
+      field("fundingGoal", "Funding sought (CAD)", false, "number"),
       choice("businessRegistrationStatus", "Business registration", [
         "Registered",
         "Not registered",
@@ -144,7 +145,7 @@ export const registrationSections = {
         "Profile photo / Avatar image URL",
         false,
         "url",
-        { placeholder: "https://... (or leave blank for realistic headshot)" }
+        { placeholder: "https://... (optional: your initials are shown if left blank)" }
       ),
       field("linkedin", "LinkedIn profile", true, "url"),
       field("website", "Professional website", false, "url"),

@@ -3,6 +3,7 @@
  * Covers: API routes, fee cap enforcement on group create/update, advisor profile fields
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import { tokenFrom } from "./helpers/sessionToken.js";
 import request from "supertest";
 import { createApp } from "../server/app.js";
 import { createMemoryStore } from "../server/store/memoryStore.js";
@@ -41,7 +42,7 @@ beforeAll(async () => {
   const loginRes = await request(app)
     .post("/api/auth/login")
     .send({ email: "cred-advisor@test.com", password: "Advisor123!" });
-  advisorToken = loginRes.body.token;
+  advisorToken = tokenFrom(loginRes);
 });
 
 // ─── Credibility API Routes ─────────────────────────────────────────────────

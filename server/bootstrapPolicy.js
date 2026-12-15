@@ -16,6 +16,9 @@ export function productionConfigurationErrors(config) {
   if (!hasSupabase && !hasMongo) errors.push("Production requires persistent storage: configure MONGODB_URI (or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY).");
   if (!config.jwtSecret || config.jwtSecret.length < 32 || config.jwtSecret === "moneyminds-dev-secret") errors.push("JWT_SECRET must contain at least 32 characters in production.");
   if (config.adminTwoFactorRequired && !config.twoFactorEnabled) errors.push("TWO_FACTOR_ENABLED cannot be false while administrator 2FA is required.");
+  // Setting both flags to false would otherwise slip past the check above and leave admins on password only.
+  if (!config.twoFactorEnabled) errors.push("Production requires two-factor authentication: remove TWO_FACTOR_ENABLED=false.");
+  if (!config.adminTwoFactorRequired) errors.push("Production requires administrator 2FA: remove ADMIN_2FA_REQUIRED=false.");
   if (!config.adminPassword || config.adminPassword.length < 12) errors.push("ADMIN_PASSWORD must contain at least 12 characters in production.");
   // The example file's placeholders are long enough to pass the length checks but are public.
   if (/CHANGE_ME|change-this/i.test(config.jwtSecret || "")) errors.push("JWT_SECRET is still the example placeholder. Generate a new random value.");

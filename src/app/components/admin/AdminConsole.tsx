@@ -1,5 +1,5 @@
 import { RegistrationSummary } from "@/app/components/registration/RegistrationSummary";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Activity,
@@ -884,7 +884,7 @@ function UserDetail({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-5xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
+      <DialogContent className="admin-ui sm:max-w-5xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
         <DialogTitle className="sr-only">
           {data?.user.fullName ? `${data.user.fullName} Institutional Dossier` : "Member Dossier"}
         </DialogTitle>
@@ -1264,12 +1264,12 @@ function UserDetail({
                   {/* AI Recommendation Banner */}
                   <div className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
                     data.verification?.recommendation === "accept"
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                      ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-800 dark:text-emerald-400"
                       : data.verification?.recommendation === "reject"
-                      ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                      ? "bg-rose-500/10 border-rose-500/40 text-rose-800 dark:text-rose-400"
                       : data.verification?.recommendation === "review"
-                      ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
-                      : "bg-slate-800/40 border-slate-700 text-slate-300"
+                      ? "bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-400"
+                      : "bg-slate-100 dark:bg-slate-800/40 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                   }`}>
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-xl bg-slate-950/60 border border-current flex items-center justify-center shrink-0 font-bold">
@@ -2270,7 +2270,7 @@ function UsersPage() {
       {/* Bulk Suspend Reason Modal */}
       {showBulkSuspendModal && (
         <Dialog open onOpenChange={(open) => !open && setShowBulkSuspendModal(false)}>
-          <DialogContent className="sm:max-w-md bg-white dark:bg-[#0c1427] border-slate-800 text-slate-100">
+          <DialogContent className="admin-ui sm:max-w-md bg-white dark:bg-[#0c1427] border-slate-800 text-slate-100">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-400">
                 <AlertCircle className="h-5 w-5" />
@@ -2346,6 +2346,9 @@ function ApplicantEvidenceInspector({
     trackRecord: false,
   });
   const [adjudicationNotes, setAdjudicationNotes] = useState("");
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideAttention, setOverrideAttention] = useState(false);
+  const overrideBoxRef = useRef<HTMLDivElement>(null);
   const [reviewState, setReviewState] = useState("in_review");
   const [assignedTo, setAssignedTo] = useState("");
   const [grantedRoles, setGrantedRoles] = useState<AppRole[]>([]);
@@ -2407,6 +2410,19 @@ function ApplicantEvidenceInspector({
       toast.error("No background check has been run for this applicant. Add a note (at least 10 characters) explaining how you verified them.");
       return;
     }
+    const checkMissing = data?.verification?.status !== "complete";
+    if (checkMissing && !overrideReason.trim() && (user?.adminRole || "super_admin") === "super_admin") {
+      // The background check did not complete: take the super admin straight to the reason box.
+      setOverrideAttention(true);
+      toast.error("The background check is not complete. Re-run the web agent, or write a reason (min. 20 characters) to approve manually.");
+      overrideBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      overrideBoxRef.current?.querySelector("input")?.focus();
+      return;
+    }
+    if (checkMissing && overrideReason.trim() && overrideReason.trim().length < 20) {
+      toast.error("Manual approval needs a written reason of at least 20 characters.");
+      return;
+    }
     const checksPassed = [
       checklist.identity && "Identity✓",
       checklist.regulatory && "Regulatory✓",
@@ -2430,6 +2446,7 @@ function ApplicantEvidenceInspector({
         adminNotes: finalNotes,
         rejectionReason: "",
         complianceChecks: checklist,
+        ...(checkMissing && overrideReason.trim() && { manualOverrideReason: overrideReason.trim() }),
       });
       await mutate("review.update", id, {
         state: "resolved",
@@ -2489,7 +2506,7 @@ function ApplicantEvidenceInspector({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-6xl max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
+      <DialogContent className="admin-ui sm:max-w-6xl max-h-[94vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
         <DialogTitle className="sr-only">
           Side-by-Side Diligence Inspector
         </DialogTitle>
@@ -2765,12 +2782,12 @@ function ApplicantEvidenceInspector({
                 <div
                   className={`p-4 rounded-xl border ${
                     data.verification?.recommendation === "accept"
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                      ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-800 dark:text-emerald-400"
                       : data.verification?.recommendation === "reject"
-                      ? "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                      ? "bg-rose-500/10 border-rose-500/40 text-rose-800 dark:text-rose-400"
                       : data.verification?.recommendation === "review"
-                      ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
-                      : "bg-slate-800/40 border-slate-700 text-slate-300"
+                      ? "bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-400"
+                      : "bg-slate-100 dark:bg-slate-800/40 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -2983,6 +3000,38 @@ function ApplicantEvidenceInspector({
               </div>
             </div>
           </div>
+
+          {/* Break-glass approval when the AI background check cannot complete (super admin only) */}
+          {data?.verification?.status !== "complete" && (user?.adminRole || "super_admin") === "super_admin" && (
+            <div
+              ref={overrideBoxRef}
+              className={`rounded-lg border p-3 space-y-1 ${
+                overrideAttention || data?.verification?.status === "failed"
+                  ? "border-red-500/60 bg-red-500/10 ring-2 ring-red-500/30"
+                  : "border-amber-500/40 bg-amber-500/10"
+              }`}
+            >
+              <label className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                Background check not complete: manual approval (super admin, audited)
+              </label>
+              <Input
+                aria-label="Manual approval reason"
+                placeholder="Why you are approving without the AI check, e.g. providers down; identity verified by video call on 8 Dec (min. 20 characters)"
+                value={overrideReason}
+                onChange={(e) => {
+                  setOverrideReason(e.target.value);
+                  if (e.target.value.trim().length >= 20) setOverrideAttention(false);
+                }}
+                maxLength={2000}
+                className="text-xs h-9"
+              />
+              {overrideAttention && (
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                  The background check is not complete. Re-run the web agent, or write a reason (min. 20 characters) to approve manually.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Adjudication Notes Input & Final Decision Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -3442,7 +3491,7 @@ function ContentPage() {
         open={!!selected}
         onOpenChange={(open) => !open && setSelected(null)}
       >
-        <DialogContent>
+        <DialogContent className="admin-ui">
           <DialogHeader>
             <DialogTitle>Review content</DialogTitle>
             <DialogDescription>
@@ -3607,7 +3656,7 @@ function EscrowReleaseModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
+      <DialogContent className="admin-ui sm:max-w-2xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#080d19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
         <DialogTitle className="sr-only">
           Milestone Escrow & Settlement Inspector
         </DialogTitle>
@@ -3894,18 +3943,18 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
         Client_Name: p.userName,
         Client_ID: p.userId,
         Transaction_Type: p.itemType,
-        Currency: p.currency || "USD",
+        Currency: p.currency || "CAD",
         Gross_Amount: gross.toFixed(2),
         Platform_Fee_5pct: fee.toFixed(2),
         Net_Disbursed_95pct: net.toFixed(2),
         Settlement_Status: p.status,
         Payment_Provider_Ref: p.transactionRef || "SIMULATED",
         Settlement_Timestamp_UTC: p.createdAt,
-        Cryptographic_Audit_Hash: `0x${p.id.replaceAll("-", "").slice(0, 16)}`,
+        Record_ID: p.id,
       };
     });
 
-    downloadCsv("moneyminds-accounting-ledger-gaap", ledgerRows);
+    downloadCsv("moneyminds-accounting-ledger", ledgerRows);
     toast.success("Corporate accounting ledger exported successfully.");
   };
 
@@ -3916,7 +3965,7 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
           <div>
             <h2 className="text-xl font-bold tracking-tight">Financial Settlements & Payments</h2>
             <p className="text-xs text-slate-500 font-mono mt-1 max-w-2xl">
-              Gross transaction volume, 5% platform take-rate, fractional CFO milestone escrow, and GAAP accounting exports.
+              Gross transaction volume, the configured platform fee, milestone escrow, and CSV ledger exports.
             </p>
           </div>
           <Refresh onClick={refresh} />
@@ -4200,7 +4249,7 @@ function PaymentsPage({ report = false }: { report?: boolean }) {
           />
 
           <p className="text-xs text-slate-500 font-mono">
-            Platform fee take-rate (5.00%) is automatically segregated for corporate tax settlement.
+            Platform fee ({Number(data?.platformFeePercent) || 0}%) is recorded separately in the ledger.
             Milestone releases trigger automated Stripe Connect payouts to connected recipient bank accounts.
           </p>
         </div>
@@ -4541,7 +4590,7 @@ function SettingsPage() {
           {/* Action Bar Footer */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
             <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Manage individual administrative roles in User Directory → Account Dossier. Every modification generates an immutable audit record.
+              Manage individual administrative roles in User Directory → Account Dossier. Every modification is saved to the audit log.
             </p>
             <div className="flex items-center gap-3 shrink-0">
               <Button
