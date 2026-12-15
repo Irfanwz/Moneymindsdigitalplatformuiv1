@@ -205,6 +205,15 @@ export function createPublicRouter(store) {
         try {
           advisors = await store.searchAdvisors({});
         } catch {}
+        // The store can hold the same advisor profile twice; list each advisor once.
+        const seenAdvisors = new Set();
+        advisors = advisors.filter((a) => {
+          const key = a.id || a.userId;
+          if (!key) return true;
+          if (seenAdvisors.has(key)) return false;
+          seenAdvisors.add(key);
+          return true;
+        });
       }
 
       // Check all approved platform users for newly created advisor accounts

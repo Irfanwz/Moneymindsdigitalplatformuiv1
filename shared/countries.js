@@ -1,6 +1,6 @@
 // Country choices for registration (Canada and the United States first, then A–Z).
 // Static on purpose so the form and the API validate against exactly the same list.
-export const COUNTRIES = [
+const RAW_COUNTRIES = [
   "Canada",
   "United States",
   "Afghanistan",
@@ -259,3 +259,6 @@ export const COUNTRIES = [
   "Zimbabwe",
   "Zimbabwe"
   ];
+
+// De-duplicated so every option (and React key) is unique.
+export const COUNTRIES = [...new Set(RAW_COUNTRIES)];
