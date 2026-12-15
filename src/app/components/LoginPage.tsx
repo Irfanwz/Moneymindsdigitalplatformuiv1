@@ -35,7 +35,8 @@ export function LoginPage() {
   // TOTP (Google Authenticator fallback)
   const [totp, setTotp] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const SESSION_ENDED = "Your session has ended. Please sign in again.";
+  const [errorMessage, setErrorMessage] = useState(searchParams.get("expired") === "1" ? SESSION_ENDED : "");
   const [statusMessage, setStatusMessage] = useState("");
 
   const heading = mode === "admin" ? "Admin sign in" : "Sign in after approval";
@@ -239,7 +240,7 @@ export function LoginPage() {
               )}
               {errorMessage ? (
                 <Alert variant="destructive">
-                  <AlertTitle>Sign in failed</AlertTitle>
+                  <AlertTitle>{errorMessage === SESSION_ENDED ? "Session ended" : "Sign in failed"}</AlertTitle>
                   <AlertDescription>
                     <p>{errorMessage}</p>
                     {statusMessage ? <p className="mt-1">{statusMessage}</p> : null}

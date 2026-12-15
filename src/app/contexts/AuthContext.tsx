@@ -98,6 +98,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { isActive = false; };
   }, []);
 
+  // Any API call that finds the login stale ends the session here, once, and sends the user to sign in.
+  useEffect(() => {
+    let handled = false;
+    function onExpired() {
+      if (handled) return;
+      handled = true;
+      setTimeout(() => { handled = false; }, 3000);
+      logoutRequest().catch(() => {});
+      document.cookie = "mm_session=; Max-Age=0; path=/";
+      setSession(null);
+      const path = window.location.pathname;
+      if (!/^\/(login|forgot-password|reset-password|verify)?$/.test(path) && !/^\/(blogs|advisors|apply|privacy|terms|security)/.test(path)) {
+        window.location.assign("/login?expired=1");
+      }
+    }
+    window.addEventListener("mm:session-expired", onExpired);
+    return () => window.removeEventListener("mm:session-expired", onExpired);
+  }, []);
+
   const value: AuthContextType = {
     isLoading,
     session,

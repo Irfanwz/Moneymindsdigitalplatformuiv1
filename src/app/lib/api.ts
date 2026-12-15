@@ -56,6 +56,16 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    // A stale login (password changed, account suspended, server reset) makes every page fail the same way.
+    // Tell the app once so it can clear the dead session and return to sign-in.
+    if (
+      response.status === 401
+      && !/^\/api\/auth\/(login|logout|verify|forgot|reset|register)/.test(path)
+      && /session is no longer valid|authentication is required/i.test(String(payload.message ?? ""))
+      && typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event("mm:session-expired"));
+    }
     throw new ApiError(
       payload.message ?? "The request could not be completed.",
       response.status,
