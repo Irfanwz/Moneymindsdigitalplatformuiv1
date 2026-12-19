@@ -47,13 +47,24 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } else if (typeof init?.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...init,
-    credentials: "include", // send HttpOnly cookie on every request
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...init,
+      credentials: "include", // send HttpOnly cookie on every request
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      "Unable to reach the MoneyMinds API server. Please make sure the backend server is running.",
+      0,
+      "NETWORK_ERROR",
+    );
+  }
 
-  const payload = await response.json().catch(() => ({}));
+  const contentType = response.headers.get("content-type") ?? "";
+  const isJson = contentType.includes("application/json");
+  const payload = isJson ? await response.json().catch(() => ({})) : {};
 
   if (!response.ok) {
     // A stale login (password changed, account suspended, server reset) makes every page fail the same way.
@@ -66,8 +77,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ) {
       window.dispatchEvent(new Event("mm:session-expired"));
     }
+    const fallbackMessage = !isJson && (response.status >= 500 || response.status === 404)
+      ? `Backend API server is unreachable or returned an unexpected response (HTTP ${response.status}). Restart npm run dev and ensure the API server is running.`
+      : `The request could not be completed (HTTP ${response.status}).`;
     throw new ApiError(
-      payload.message ?? "The request could not be completed.",
+      payload.message ?? fallbackMessage,
       response.status,
       payload.code,
       payload.user,

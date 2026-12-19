@@ -52,6 +52,15 @@ async function bootstrap() {
     console.log(`Bootstrap admin: ${config.adminEmail}`);
   });
 
+  server.on("error", (error) => {
+    if (error?.code === "EADDRINUSE") {
+      console.error(`Port ${config.apiPort} is already in use. Update API_PORT in .env or stop the conflicting process.`);
+    } else {
+      console.error("MoneyMinds API server error:", error);
+    }
+    process.exitCode = 1;
+  });
+
   // `docker stop` and redeploys send SIGTERM: finish open requests before leaving.
   for (const signal of ["SIGTERM", "SIGINT"]) {
     process.once(signal, () => {
