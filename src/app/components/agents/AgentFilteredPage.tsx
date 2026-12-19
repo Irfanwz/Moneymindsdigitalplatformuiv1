@@ -67,8 +67,8 @@ export function AgentFilteredPage({
   return (
     <div className="space-y-6">
       {/* Institutional Dark Hero Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-6 text-slate-100">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-4 sm:p-6 text-slate-100">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-2">
             <Link
               to="/admin/agents"
@@ -78,7 +78,7 @@ export function AgentFilteredPage({
             </Link>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2.5 text-white">
-            <Activity className="h-7 w-7 text-cyan-400" /> {title}
+            <Activity className="h-6 w-6 sm:h-7 sm:w-7 shrink-0 text-cyan-400" /> <span className="min-w-0 break-words">{title}</span>
           </h1>
           <p className="text-sm text-slate-300 mt-2 max-w-2xl">{description}</p>
           <div className="flex flex-wrap gap-1.5 mt-3">
@@ -92,7 +92,7 @@ export function AgentFilteredPage({
         <Button
           variant="outline"
           onClick={() => void refresh()}
-          className="rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white"
+          className="shrink-0 rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white"
         >
           <RefreshCw className="mr-2 h-4 w-4 text-cyan-400" /> Refresh
         </Button>

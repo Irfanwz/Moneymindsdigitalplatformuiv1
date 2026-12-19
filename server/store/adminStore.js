@@ -316,6 +316,13 @@ export function createAdminStore(client = null, data = {}) {
       if (action === "user.approval") {
         if (target.isAdmin)
           fail("Use administrator access controls for admin accounts.");
+        // Only roles the applicant asked for may be granted; anything else needs a new request from them.
+        if (payload.status === "approved") {
+          const requested = Array.isArray(target.requestedRoles) ? target.requestedRoles : [];
+          const notRequested = payload.approvedRoles.filter((r) => !requested.includes(r));
+          if (notRequested.length)
+            fail(`The applicant did not request the ${notRequested.join(", ")} role. Approve only the roles they asked for.`);
+        }
         if (
           payload.status === "approved" &&
           settings.requireBackgroundCheck &&

@@ -208,7 +208,7 @@ describe("Admin console permissions and persistence", () => {
       request(app)
         .patch(`/api/admin/users/${user.id}/approval`)
         .set(auth(admin))
-        .send({ status: "approved", approvedRoles: ["startup"], complianceChecks: { identity: true, regulatory: true, trackRecord: true } });
+        .send({ status: "approved", approvedRoles: ["investor"], complianceChecks: { identity: true, regulatory: true, trackRecord: true } });
     await approve().expect(400);
     await store.createVerification(user.id);
     await store.updateVerification(user.id, {
@@ -217,9 +217,22 @@ describe("Admin console permissions and persistence", () => {
     });
     await approve().expect(200);
     expect((await store.findUserById(user.id)).approvedRoles).toEqual([
-      "startup",
+      "investor",
     ]);
     expect((await store.listAdminAudit())[0].action).toBe("user.approval");
+  });
+  it("refuses to approve a role the applicant did not request", async () => {
+    await action(admin, "settings.update", "platform", { ...settings, requireBackgroundCheck: false }).expect(200);
+    const approve = (roles) =>
+      request(app)
+        .patch(`/api/admin/users/${user.id}/approval`)
+        .set(auth(admin))
+        .send({ status: "approved", approvedRoles: roles, adminNotes: "Verified by video call and registry", complianceChecks: { identity: true, regulatory: true, trackRecord: true } });
+    const res = await approve(["investor", "advisor"]).expect(400);
+    expect(res.body.message).toMatch(/did not request the advisor role/i);
+    expect((await store.findUserById(user.id)).approvedRoles).toEqual(["investor"]);
+    const ok = await approve(["investor"]);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
   });
   it("lets only a super admin approve manually, with an audited reason, when the background check cannot complete", async () => {
     await action(admin, "settings.update", "platform", { ...settings, requireBackgroundCheck: true }).expect(200);
@@ -228,7 +241,7 @@ describe("Admin console permissions and persistence", () => {
       request(app)
         .patch(`/api/admin/users/${user.id}/approval`)
         .set(auth(admin))
-        .send({ status: "approved", approvedRoles: ["startup"], adminNotes: "Verified by video call and registry", complianceChecks: checks, ...extra });
+        .send({ status: "approved", approvedRoles: ["investor"], adminNotes: "Verified by video call and registry", complianceChecks: checks, ...extra });
     // A failed AI run is not a completed check.
     await store.createVerification(user.id);
     await store.updateVerification(user.id, { status: "failed", summary: "providers down" });

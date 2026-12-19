@@ -280,16 +280,16 @@ function AgentTelemetryModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#070d1a] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
-        <DialogHeader className="bg-gradient-to-r from-slate-900 via-[#0c1427] to-slate-900 border-b border-slate-800 p-5 text-white shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+      <DialogContent className="w-[calc(100vw-1rem)] sm:w-full sm:max-w-4xl max-h-[92dvh] flex flex-col p-0 overflow-hidden bg-white dark:bg-[#070d1a] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl">
+        <DialogHeader className="bg-gradient-to-r from-slate-900 via-[#0c1427] to-slate-900 border-b border-slate-800 p-4 sm:p-5 text-white shrink-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-start gap-2.5">
               <Terminal className="h-5 w-5 text-cyan-400" />
-              <div>
-                <DialogTitle className="text-base font-bold text-white tracking-tight">
+              <div className="min-w-0">
+                <DialogTitle className="text-sm sm:text-base font-bold text-white tracking-tight break-words">
                   Telemetry & JSON Audit: {agentName(run.agentKey)}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 font-mono mt-0.5">
+                <DialogDescription className="text-[10px] sm:text-xs text-slate-400 font-mono mt-0.5 break-all">
                   Run ID: {run.id} • Target: {run.targetId}
                 </DialogDescription>
               </div>
@@ -300,7 +300,7 @@ function AgentTelemetryModal({
           </div>
         </DialogHeader>
 
-        <div className="p-6 overflow-y-auto flex-1 space-y-5">
+        <div className="p-3 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 space-y-5">
           {/* Telemetry Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-3.5">
@@ -335,8 +335,8 @@ function AgentTelemetryModal({
               <h4 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-500">
                 Tracked LLM Invocations ({run.usage.calls.length})
               </h4>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden text-xs">
-                <table className="w-full text-left">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto text-xs">
+                <table className="w-full min-w-[520px] text-left">
                   <thead className="bg-slate-50 dark:bg-slate-900/60 font-mono text-[10px] text-slate-500 border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-3 py-2">Purpose</th>
@@ -360,8 +360,11 @@ function AgentTelemetryModal({
                                 ? "bg-emerald-500/10 text-emerald-400"
                                 : c.status === "failed"
                                 ? "bg-rose-500/10 text-rose-400"
+                                : c.status === "skipped"
+                                ? "bg-amber-500/10 text-amber-400"
                                 : "bg-cyan-500/10 text-cyan-400"
                             }`}
+                            title={c.status === "skipped" ? c.reason : undefined}
                           >
                             {c.status}
                           </span>

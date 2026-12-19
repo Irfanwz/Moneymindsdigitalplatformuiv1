@@ -20,6 +20,7 @@ import { createAuthenticate } from "../middleware/auth.js";
 import { extractBearerToken, verifyToken } from "../auth.js";
 import { buildRegistrationProfiles } from "../registration.js";
 import { parseRegistration, validateApplicationFiles, saveApplicationFiles } from "../applicationDocuments.js";
+import { queueAgent } from "../services/agentService.js";
 
 const authLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -128,9 +129,14 @@ export function createAuthRouter(store) {
 
       try { await sendWelcomeEmail(email, fullName); } catch { /* non-critical */ }
 
-      // Verification agent is NOT queued automatically — admin triggers it manually
-      // after the user has completed their profile. This avoids wasting tokens on
-      // empty or incomplete profiles.
+      // Queue verification after the full application and documents are saved.
+      // A dispatch failure must not undo a successful registration; the saved
+      // queue entry can be picked up by the background worker later.
+      try {
+        await queueAgent(store, { userId: id, agentKey: "verification", targetId: id });
+      } catch (error) {
+        console.error("Could not queue registration background check:", error?.message || "unknown error");
+      }
 
       res.status(201).json({
         message: "Profile submitted. An admin must approve it before you can sign in.",

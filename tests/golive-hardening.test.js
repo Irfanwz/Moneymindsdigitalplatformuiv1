@@ -53,8 +53,9 @@ describe("go-live hardening", () => {
     await approve({ complianceChecks: checks, adminNotes: "[COMPLIANCE AUDIT PASSED: all]" }).expect(400);
     expect((await store.findUserById(applicant.id)).status).toBe("pending");
     await approve({ complianceChecks: checks, adminNotes: "Checked the company registry." }).expect(200);
-    // Changing the roles of an approved account does not repeat the review.
-    await approve({ approvedRoles: ["startup", "investor"] }).expect(200);
+    // Roles the applicant never asked for are refused, even on an account that is already approved.
+    await approve({ approvedRoles: ["startup", "investor"] }).expect(400);
+    expect((await store.findUserById(applicant.id)).approvedRoles).toEqual(["startup"]);
   });
 
   it("refuses to start production with placeholder secrets or undeliverable sign-in codes", () => {

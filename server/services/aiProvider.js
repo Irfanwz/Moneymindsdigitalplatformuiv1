@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { config, getGroqApiKeys } from "../config.js";
-import { trackAIRequest } from "./aiUsage.js";
+import { trackAIRequest, recordSkippedAIRequest } from "./aiUsage.js";
 import { requestGroqCompletion } from "./groqKeyPool.js";
 import { createRateLimitRetry } from "./aiRateLimitRetry.js";
 import { getAiConfig } from "./aiConfigStore.js";
@@ -11,6 +11,13 @@ export function configuredProviders(settings = config) {
   // Platform policy: legacy single-provider settings must not bypass Groq.
   // All consumers, including document OCR, share this ordered fallback chain.
   return ["groq","gemini","anthropic"].filter(provider=>available[provider]);
+}
+/** Fixed, credential-free text for why Groq was passed over without a request. */
+export function groqSkipReason(error) {
+  if(error?.status===401) return "Skipped: every Groq key was rejected (401) recently. Keys are tried again within 10 minutes.";
+  if(error?.code==="GROQ_QUOTA_WAIT") return "Skipped: Groq quota needs a longer wait than this run allows.";
+  if(error?.status===429) return "Skipped: every Groq key is cooling down after a rate limit.";
+  return "Skipped: Groq could not be used for this request.";
 }
 export async function generateJSON(system,prompt,{maxTokens=1800,maxCompletionTokens,validate,onRetry,rateLimitRetry,purpose="Generate a structured AI assessment",usageDetails={}}={}) {
   if(maxCompletionTokens!==undefined && (!Number.isSafeInteger(maxCompletionTokens) || maxCompletionTokens<=0)) {
@@ -49,6 +56,10 @@ export async function generateJSON(system,prompt,{maxTokens=1800,maxCompletionTo
       if(await retry(error)) {
         if(error?.code!=="GROQ_QUOTA_WAIT") trigger="retry";
         continue;
+      }
+      if(provider==="groq" && error?.groqNotSent) {
+        // Without this entry the run log shows only the fallback provider.
+        await recordSkippedAIRequest({provider,model:settings.groqModel,purpose,trigger,reason:groqSkipReason(error)});
       }
       break;
     }

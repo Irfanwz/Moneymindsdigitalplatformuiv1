@@ -119,8 +119,9 @@ describe("Safe Gemini diagnostics", () => {
     [429, "RESOURCE_EXHAUSTED", privateText, "RATE_LIMIT"],
     [503, "UNAVAILABLE", privateText, "UNAVAILABLE"],
   ])("gives a safe %s/%s diagnostic (%s)", async (status, canonicalStatus, message, reason) => {
-    rejectRequest(status, providerError(canonicalStatus, `${message} ${fixtureKey}`, []));
-    const error = await captureError(() => requestGemini(settings(), input));
+    // 503 is retried twice before the error is reported.
+    for (let i = 0; i < (status === 503 ? 3 : 1); i++) rejectRequest(status, providerError(canonicalStatus, `${message} ${fixtureKey}`, []));
+    const error = await captureError(() => requestGemini(settings(), input, {}, { retryDelaysMs: [0, 0] }));
     expect(error).toMatchObject({ status, code: `GEMINI_${reason}` });
     expect(safeAgentError(error)).toBe(error.message);
     expect(error.message).not.toContain(fixtureKey);
@@ -332,5 +333,50 @@ describe("Native timeout errors with numeric codes", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(onRetry).not.toHaveBeenCalled();
     expect(mocks.anthropic).not.toHaveBeenCalled();
+  });
+});
+
+describe("Gemini 503 retry", () => {
+  const unavailable = () => rejectRequest(503, providerError("UNAVAILABLE", "This model is currently experiencing high demand."));
+  const succeed = () => fetch.mockResolvedValueOnce(new Response(JSON.stringify(reply()), { status: 200 }));
+
+  it("retries a 503 and records both attempts in the run usage", async () => {
+    unavailable(); succeed();
+    const tracker = createUsageTracker(async () => {});
+    await expect(tracker.run(() => requestGemini(settings(), input, {}, { retryDelaysMs: [0, 0] }))).resolves.toBe('{"ok":true}');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(tracker.snapshot().calls.map(call => [call.trigger, call.status])).toEqual([["initial", "failed"], ["retry", "response_received"]]);
+  });
+
+  it("waits between attempts and gives up after two retries", async () => {
+    vi.useFakeTimers();
+    try {
+      unavailable(); unavailable(); unavailable();
+      const work = requestGemini(settings(), input).then(() => null, error => error);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(3000);
+      const error = await work;
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(error).toMatchObject({ status: 503, code: "GEMINI_UNAVAILABLE" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("recovers inside an agent's generateJSON call without falling back", async () => {
+    unavailable(); succeed();
+    await expect(generateJSON("JSON only", privateText)).resolves.toEqual({ data: { ok: true }, provider: "gemini" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([[429, "RESOURCE_EXHAUSTED"], [500, "INTERNAL"], [403, "PERMISSION_DENIED"]])("does not retry HTTP %s", async (status, canonical) => {
+    rejectRequest(status, providerError(canonical, privateText));
+    await captureError(() => requestGemini(settings(), input, {}, { retryDelaysMs: [0, 0] }));
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

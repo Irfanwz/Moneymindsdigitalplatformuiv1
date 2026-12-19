@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -15,6 +15,10 @@ function figmaAssetResolver() {
     },
   }
 }
+
+// The dev proxy follows API_PORT (shell or .env / .env.local), defaulting to 3001.
+const apiPort = process.env.API_PORT || loadEnv('development', process.cwd(), '').API_PORT || '3001'
+const apiTarget = `http://127.0.0.1:${apiPort}`
 
 export default defineConfig({
   plugins: [
@@ -56,11 +60,11 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:3001',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://127.0.0.1:3001',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

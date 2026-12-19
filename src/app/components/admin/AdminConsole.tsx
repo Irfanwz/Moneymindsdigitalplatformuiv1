@@ -89,6 +89,29 @@ import { AIConfigPage } from "./AIConfigPage";
 import { TokenReportPage } from "./TokenReportPage";
 import { AdminEcosystemPage } from "./AdminEcosystemPage";
 
+// Profile answers can be text, lists, or lists of records (certifications, licences). Show them as readable text.
+function displayValue(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (Array.isArray(v)) return v.map(displayValue).join("; ");
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const main = [o.name, o.title, o.label].find((x) => typeof x === "string" && x) as string | undefined;
+    const rest = Object.entries(o)
+      .filter(([k, x]) => x !== "" && x !== null && x !== undefined && !["name", "title", "label", "id"].includes(k))
+      .map(([, x]) => displayValue(x));
+    return main ? (rest.length ? `${main} (${rest.join(", ")})` : main) : rest.join(", ");
+  }
+  return String(v);
+}
+
+// The AI check stores confidence as 0 to 100; older records may hold a 0 to 1 fraction.
+function confidencePercent(c: unknown): number {
+  const n = Number(c);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n <= 1 ? n * 100 : n)));
+}
+
+
 const base = "/api/admin/console";
 const date = (value?: string) =>
   value ? new Date(value).toLocaleString() : "—";
@@ -1106,7 +1129,7 @@ function UserDetail({
                                     <div key={k} className="flex justify-between gap-2 border-b border-slate-100 dark:border-slate-800/40 pb-1.5">
                                       <dt className="text-slate-500 capitalize">{k.replace(/([A-Z])/g, " $1")}</dt>
                                       <dd className="font-medium text-slate-800 dark:text-slate-200 text-right truncate max-w-[140px]">
-                                        {Array.isArray(v) ? v.join(", ") : String(v)}
+                                        {displayValue(v)}
                                       </dd>
                                     </div>
                                   ))}
@@ -2651,7 +2674,7 @@ function ApplicantEvidenceInspector({
                               <div key={k}>
                                 <dt className="text-slate-500 capitalize">{k.replace(/([A-Z])/g, " $1")}</dt>
                                 <dd className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                                  {Array.isArray(v) ? v.join(", ") : String(v)}
+                                  {displayValue(v)}
                                 </dd>
                               </div>
                             ))}
@@ -2798,7 +2821,7 @@ function ApplicantEvidenceInspector({
                     </div>
                     {data.verification?.confidence && (
                       <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-950/60 font-semibold">
-                        {Math.round(data.verification.confidence * 100)}% Confidence
+                        {confidencePercent(data.verification.confidence)}% Confidence
                       </span>
                     )}
                   </div>
@@ -2960,7 +2983,7 @@ function ApplicantEvidenceInspector({
                     onChange={(e) => setChecklist({ ...checklist, regulatory: e.target.checked })}
                     className="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
                   />
-                  <span>Regulatory & SEC Clear</span>
+                  <span>Regulatory Standing Clear</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -3036,7 +3059,7 @@ function ApplicantEvidenceInspector({
           {/* Adjudication Notes Input & Final Decision Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             <Input
-              placeholder="Compliance adjudication note (e.g., Reviewed FINRA CRD #84920 and company registry)..."
+              placeholder="Compliance adjudication note (e.g., Checked the advisor on the CIRO or provincial securities commission registry and the company registry)..."
               value={adjudicationNotes}
               onChange={(e) => setAdjudicationNotes(e.target.value)}
               className="text-xs h-9 flex-1"

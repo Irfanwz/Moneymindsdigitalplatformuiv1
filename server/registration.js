@@ -225,13 +225,18 @@ const list = (value) =>
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+// The registration form has no visibility switch. Without this default the
+// profile saved private, so approved startups/advisors never appeared in
+// discovery or on their public page. Approval still gates all public views.
+const listedByDefault = (profile) => ({ isPublic: true, ...profile });
+
 export function buildRegistrationProfiles(data) {
   const user = { email: data.email },
     result = {};
   if (data.profiles.startup)
     result.startup = normalizeStartupProfileInput(
       {
-        ...data.profiles.startup,
+        ...listedByDefault(data.profiles.startup),
         location: `${data.city}, ${data.country}`,
       },
       user,
@@ -253,7 +258,7 @@ export function buildRegistrationProfiles(data) {
       registration = a.registrations[0];
     result.advisor = normalizeAdvisorProfileInput(
       {
-        ...a,
+        ...listedByDefault(a),
         previousRoles: a.workHistory
           .map((w) => `${w.position} at ${w.firm} (${w.duration})`)
           .join("; "),

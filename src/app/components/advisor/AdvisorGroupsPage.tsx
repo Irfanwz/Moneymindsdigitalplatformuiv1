@@ -907,7 +907,7 @@ export function AdvisorGroupsPage() {
             </div>
             <div className="text-sm text-muted-foreground">{privVal ? "Only invited members can join" : "Anyone can join this group"}</div>
           </div>
-          <Switch checked={privVal} onCheckedChange={setPrivVal} />
+          <Switch checked={!privVal} onCheckedChange={(isPublic) => setPrivVal(!isPublic)} />
         </div>
         <div className="flex items-center justify-between p-4 border border-border rounded-lg">
           <div>
@@ -917,7 +917,7 @@ export function AdvisorGroupsPage() {
             </div>
             <div className="text-sm text-muted-foreground">{paidVal ? "Members need to pay to join" : "Anyone can join for free"}</div>
           </div>
-          <Switch checked={paidVal} onCheckedChange={setPaidVal} />
+          <Switch checked={!paidVal} onCheckedChange={(isFree) => setPaidVal(!isFree)} />
         </div>
         {paidVal && (
           <div className="space-y-4">

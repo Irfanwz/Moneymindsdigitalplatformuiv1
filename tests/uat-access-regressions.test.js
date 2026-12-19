@@ -92,7 +92,7 @@ describe("UAT privacy and ownership", () => {
     for (const who of [owner, admin]) expect((await request(app).get(`/api/trainings/${training.id}/enrollments`).set(auth(who))).status).toBe(200);
   });
   it("hides financial/contact data on public profiles while retaining the owner's editable data and verified badge", async () => {
-    const input = normalizeAdvisorProfileInput({ title: "Advisor", specialization: "Crypto", taxId: "PRIVATE-TAX", paymentEmail: "payment@example.test", contactEmail: "contact@example.test", showContactInfo: false }, owner);
+    const input = normalizeAdvisorProfileInput({ title: "Advisor", specialization: "Crypto", taxId: "PRIVATE-TAX", paymentEmail: "payment@example.test", contactEmail: "contact@example.test", isPublic: true, showContactInfo: false }, owner);
     await store.upsertAdvisorProfile(owner.id, input);
     const document = await store.createProfileVerification({ userId: owner.id, docType: "degree", docUrl: "fixture", claimToVerify: "Fixture", status: "manual_review" });
     expect((await request(app).post(`/api/admin/verifications/${document.id}/approve`).set(auth(admin))).status).toBe(200);

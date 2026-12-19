@@ -142,8 +142,8 @@ export function AgentActivityPage({
         }
       >
         {/* Main Title Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-6 text-slate-100">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border border-cyan-900/25 dark:border-cyan-800/40 bg-[#070d1d] p-4 sm:p-6 text-slate-100">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400 flex items-center gap-2 mb-1">
               <Cpu className="h-3.5 w-3.5" />
               AI Intelligence Mesh
@@ -164,7 +164,7 @@ export function AgentActivityPage({
               void refresh();
               void loadSetup();
             }}
-            className="rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white text-xs font-medium"
+            className="w-full sm:w-auto shrink-0 rounded-none border-cyan-800 bg-transparent text-cyan-100 hover:bg-cyan-950 hover:text-white text-xs font-medium"
           >
             <RefreshCw className="mr-1.5 h-3.5 w-3.5 text-cyan-400" /> Refresh Pipeline
           </Button>
@@ -351,7 +351,7 @@ export function AgentActivityPage({
         )}
 
         {/* Operational Dispatcher Console */}
-        <Card className="p-5 rounded-none border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-4">
+        <Card className="p-4 sm:p-5 rounded-none border-slate-200/90 dark:border-slate-800/80 bg-white dark:bg-[#070d1a] shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h2 className="font-semibold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Play className="h-4 w-4 text-cyan-600 dark:text-cyan-400" /> Dispatch Agent Execution

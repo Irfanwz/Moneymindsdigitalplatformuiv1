@@ -15,7 +15,9 @@ export type AgentTokenCounts = {
 };
 export type AgentTokenCall = AgentTokenCounts & {
   id:string; provider:string; model:string; purpose:string; trigger:"initial"|"retry"|"fallback";
-  status:"running"|"response_received"|"failed";
+  status:"running"|"response_received"|"failed"|"skipped";
+  /** Present when status is "skipped": why the provider was not called. */
+  reason?:string;
   details:{fieldCount?:number;sourceCount?:number;documentCount?:number};
   startedAt:string; completedAt:string|null;
 };

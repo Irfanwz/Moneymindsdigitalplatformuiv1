@@ -17,7 +17,7 @@ vi.mock("../server/services/marketPriceFetcher.js", () => ({getStockPrice:vi.fn(
 
 import { config, getGroqApiKeys } from "../server/config.js";
 import { configuredProviders, generateJSON } from "../server/services/aiProvider.js";
-import { requestGroqCompletion, retryAfterSeconds } from "../server/services/groqKeyPool.js";
+import { requestGroqCompletion, retryAfterSeconds, REJECTED_KEY_RETRY_MS } from "../server/services/groqKeyPool.js";
 import { readDocument } from "../server/services/documentReaderService.js";
 import { checkOnePrediction } from "../server/services/predictionCheckerService.js";
 import { createUsageTracker } from "../server/services/aiUsage.js";
@@ -464,4 +464,48 @@ it("reports list-only configuration and key count to the admin without exposing 
   expect(response.status).toBe(200);
   expect(response.body).toMatchObject({providers:["groq"],groqKeyCount:3,documentImagesConfigured:true});
   for (const key of config.groqApiKeys) expect(response.text).not.toContain(key);
+});
+
+it("tries rejected keys again once the rejection window has passed", async () => {
+  vi.useFakeTimers();
+  config.aiProvider = "auto";
+  config.anthropicApiKey = "fixture-anthropic";
+  mocks.anthropic.mockResolvedValue({content:[{type:"text",text:'{"ready":true}'}],usage:{input_tokens:1,output_tokens:1}});
+  mocks.groq.mockRejectedValue(Object.assign(new Error("Invalid credentials"),{status:401}));
+  expect((await generateJSON("JSON only","Check")).provider).toBe("anthropic");
+  expect(mocks.groq).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(REJECTED_KEY_RETRY_MS - 1000);
+  expect((await generateJSON("JSON only","Still rejected")).provider).toBe("anthropic");
+  expect(mocks.groq).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(1000);
+  mocks.groq.mockResolvedValue(reply());
+  expect((await generateJSON("JSON only","Keys fixed")).provider).toBe("groq");
+  expect(mocks.groq).toHaveBeenCalledTimes(4);
+});
+
+it("logs a skipped Groq entry, not counted as a request, when no key can be used", async () => {
+  config.aiProvider = "auto";
+  config.anthropicApiKey = "fixture-anthropic";
+  mocks.anthropic.mockResolvedValue({content:[{type:"text",text:'{"ready":true}'}],usage:{input_tokens:3,output_tokens:2}});
+  mocks.groq.mockRejectedValue(Object.assign(new Error("Invalid credentials"),{status:401}));
+  await generateJSON("JSON only","Mark keys rejected");
+  const tracker = createUsageTracker(async () => {});
+  await tracker.run(() => generateJSON("JSON only","Check"));
+  await tracker.settle();
+  const usage = tracker.snapshot();
+  expect(usage.calls.map(call => [call.provider,call.status,call.trigger])).toEqual([["groq","skipped","initial"],["anthropic","response_received","fallback"]]);
+  expect(usage.calls[0].reason).toMatch(/rejected \(401\)/);
+  expect(usage).toMatchObject({requestCount:1,totalTokens:5,status:"complete"});
+  for (const key of config.groqApiKeys) expect(JSON.stringify(usage)).not.toContain(key);
+});
+
+it("does not log a skip when Groq keys were actually tried", async () => {
+  config.aiProvider = "auto";
+  config.anthropicApiKey = "fixture-anthropic";
+  mocks.anthropic.mockResolvedValue({content:[{type:"text",text:'{"ready":true}'}],usage:{input_tokens:3,output_tokens:2}});
+  mocks.groq.mockRejectedValue(Object.assign(new Error("Invalid credentials"),{status:401}));
+  const tracker = createUsageTracker(async () => {});
+  await tracker.run(() => generateJSON("JSON only","Check"));
+  await tracker.settle();
+  expect(tracker.snapshot().calls.map(call => call.status)).toEqual(["failed","failed","failed","response_received"]);
 });

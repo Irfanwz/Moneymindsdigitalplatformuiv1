@@ -70,8 +70,8 @@ export function buildStartupProfile(user, profile) {
         ? [profile.industry]
         : [],
     teamMembers: profile?.teamMembers ?? [],
-    isPublic: profile?.isPublic ?? true,
-    showContactInfo: profile?.showContactInfo ?? true,
+    isPublic: profile?.isPublic ?? false,
+    showContactInfo: profile?.showContactInfo ?? false,
     allowAdvisorInvitations: profile?.allowAdvisorInvitations ?? true,
     createdAt: profile?.createdAt ?? null,
     updatedAt: profile?.updatedAt ?? null,
@@ -104,8 +104,8 @@ function normalizeStartupProfileRaw(input, user) {
     pitch: trimText(input?.pitch),
     categories: categories.length ? categories : industry ? [industry] : [],
     teamMembers: normalizeTeamMembers(input?.teamMembers),
-    isPublic: normalizeBoolean(input?.isPublic, true),
-    showContactInfo: normalizeBoolean(input?.showContactInfo, true),
+    isPublic: normalizeBoolean(input?.isPublic, false),
+    showContactInfo: normalizeBoolean(input?.showContactInfo, false),
     allowAdvisorInvitations: normalizeBoolean(input?.allowAdvisorInvitations, true),
   };
 }

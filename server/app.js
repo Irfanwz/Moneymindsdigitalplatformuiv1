@@ -119,6 +119,11 @@ export function createApp(store, { backgroundJobs = process.env.NODE_ENV !== "te
 
   app.use((error, _req, res, _next) => {
     const referenceId = randomUUID();
+    // File-upload limits (too large, too many files, unexpected field) are the user's input, not a server fault.
+    if (error?.name === "MulterError" && !error.status) {
+      error.status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      if (error.code === "LIMIT_FILE_SIZE") error.message = "That file is too large.";
+    }
     const status = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : 500;
     const message = error.type === "entity.parse.failed" ? "Invalid JSON request body."
       : status < 500 && error instanceof Error ? error.message : "Unexpected server error. Please try again later.";

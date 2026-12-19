@@ -56,7 +56,10 @@ export function normalizeTokenUsage(provider, usage) {
   };
 }
 
-export function summarizeTokenUsage(calls) {
+export function summarizeTokenUsage(allCalls) {
+  // Skipped entries explain why a provider was not called; they sent nothing,
+  // so they are listed but never counted as requests or tokens.
+  const calls = allCalls.filter((c) => c.status !== "skipped");
   const reportedRequests = calls.filter(
     (c) =>
       c.inputTokens !== null &&
@@ -93,7 +96,7 @@ export function summarizeTokenUsage(calls) {
     unreportedRequests: calls.length - reportedRequests,
     pendingRequests: calls.filter((c) => c.status === "running").length,
     ...totals,
-    calls: structuredClone(calls),
+    calls: structuredClone(allCalls),
   };
 }
 
@@ -134,6 +137,37 @@ export function createUsageTracker(persist, budgetContext = {}) {
       if (state.failure) throw state.failure;
     },
   };
+}
+
+/**
+ * Record that a provider was passed over without sending a request, so the run
+ * log shows why a fallback was used. `reason` must be fixed text, never a raw
+ * provider body.
+ */
+export async function recordSkippedAIRequest({
+  provider,
+  model,
+  purpose = "Generate an AI assessment",
+  trigger = "initial",
+  reason,
+}) {
+  const state = context.getStore();
+  if (!state) return;
+  const now = new Date().toISOString();
+  state.calls.push({
+    id: randomUUID(),
+    provider,
+    model,
+    purpose: purpose.slice(0, 240),
+    trigger,
+    details: {},
+    status: "skipped",
+    reason: String(reason || "Not sent.").slice(0, 240),
+    startedAt: now,
+    completedAt: now,
+    ...normalizeTokenUsage(provider, null),
+  });
+  await state.publish();
 }
 
 export async function trackAIRequest(

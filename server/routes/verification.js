@@ -34,7 +34,7 @@ const upload = multer({
     if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only PDF, JPG, PNG, or WebP files are allowed."));
+      cb(Object.assign(new Error("Only PDF, JPG, PNG, or WebP files are accepted."), { status: 400 }));
     }
   },
 });

@@ -6,6 +6,16 @@ import { createGroqQuotaState, reserveGroqQuota, finishGroqQuota } from "./groqQ
 // Process-local routing. No credentials are included in results, usage or logs.
 let pool = { entries: [], cursor: 0, quota: createGroqQuotaState() };
 
+// A key rejected with 401 is skipped for this long, then tried again. A
+// permanent flag kept a long-running server off Groq until it was restarted.
+export const REJECTED_KEY_RETRY_MS = 10 * 60 * 1000;
+const isRejected = entry => entry.rejectedUntil > Date.now();
+
+/** Mark errors raised before this call sent any request, so callers can log the skip. */
+function notSent(error) {
+  return Object.assign(error, { groqNotSent: true });
+}
+
 export function retryAfterSeconds(error) {
   const value = error?.headers?.get?.("retry-after") ?? error?.headers?.["retry-after"];
   if (value !== undefined && value !== null && String(value).trim()) {
@@ -19,7 +29,7 @@ export function retryAfterSeconds(error) {
 
 function currentPool(keys) {
   if (keys.length !== pool.entries.length || keys.some((key, i) => pool.entries[i].key !== key)) {
-    pool = { entries: keys.map(key => ({ key, active: 0, rejected: false, cooldownUntil: 0 })), cursor: 0, quota: createGroqQuotaState() };
+    pool = { entries: keys.map(key => ({ key, active: 0, rejectedUntil: 0, cooldownUntil: 0 })), cursor: 0, quota: createGroqQuotaState() };
   }
   return pool;
 }
@@ -34,8 +44,8 @@ function cooldownError(entries) {
 
 function selectKey(state, attempted) {
   if (!state.entries.length) throw new Error("No Groq API key is configured.");
-  const candidates = state.entries.filter(entry => !entry.rejected && !attempted.has(entry));
-  if (!candidates.length) throw Object.assign(new Error("The configured Groq keys were rejected. Update the keys and restart the server."), { status: 401 });
+  const candidates = state.entries.filter(entry => !isRejected(entry) && !attempted.has(entry));
+  if (!candidates.length) throw Object.assign(new Error("The configured Groq keys were rejected. They will be tried again within 10 minutes; check the keys if this continues."), { status: 401 });
   const available = candidates.filter(entry => entry.cooldownUntil <= Date.now());
   if (!available.length) throw cooldownError(candidates);
   const leastActive = Math.min(...available.map(entry => entry.active));
@@ -75,7 +85,12 @@ export async function requestGroqCompletion(payload, {
   for (;;) {
     // Selection/reservation happens synchronously before the first await.
     const previousCursor = state.cursor;
-    const entry = selectKey(state, attempted);
+    let entry;
+    try {
+      entry = selectKey(state, attempted);
+    } catch (error) {
+      throw attempted.size ? error : notSent(error);
+    }
     let reservation;
     try {
       // A new logical request respects learned quota before usage is recorded.
@@ -84,7 +99,7 @@ export async function requestGroqCompletion(payload, {
     } catch (error) {
       state.cursor = previousCursor;
       entry.active--;
-      throw error;
+      throw attempted.size ? error : notSent(error);
     }
     attempted.add(entry);
     let responseHeaders;
@@ -95,7 +110,7 @@ export async function requestGroqCompletion(payload, {
           // Budget checks and usage persistence happen before this callback.
           const remaining = deadline - Date.now();
           if (remaining <= 0) throw timeoutError();
-          const slots = 1 + state.entries.filter(candidate => !candidate.rejected && !attempted.has(candidate) && candidate.cooldownUntil <= Date.now()).length;
+          const slots = 1 + state.entries.filter(candidate => !isRejected(candidate) && !attempted.has(candidate) && candidate.cooldownUntil <= Date.now()).length;
           const attemptTimeout = Math.max(1, Math.floor(remaining / slots));
           const client = new Groq({ apiKey: entry.key, timeout: attemptTimeout, maxRetries: 0 });
           const controller = new AbortController();
@@ -121,19 +136,19 @@ export async function requestGroqCompletion(payload, {
       responseHeaders ||= error?.headers;
       if (typeof error?.code === "string" && error.code.startsWith("AI_")) throw error;
       if (error?.status === 401) {
-        entry.rejected = true;
+        entry.rejectedUntil = Date.now() + REJECTED_KEY_RETRY_MS;
       }
       if (error?.status === 429) {
         // Respect this key's retry window while trying other ready saved keys.
         entry.cooldownUntil = Math.max(entry.cooldownUntil, Date.now() + retryAfterSeconds(error) * 1000);
       }
-      const hasNextKey = state.entries.some(candidate => !candidate.rejected && !attempted.has(candidate) && candidate.cooldownUntil <= Date.now());
+      const hasNextKey = state.entries.some(candidate => !isRejected(candidate) && !attempted.has(candidate) && candidate.cooldownUntil <= Date.now());
       const retryable = [401, 403, 413, 429].includes(error?.status) || isTransient(error);
       if (retryable && hasNextKey && Date.now() < deadline) {
         trigger = "retry";
         continue;
       }
-      const usable = state.entries.filter(candidate => !candidate.rejected);
+      const usable = state.entries.filter(candidate => !isRejected(candidate));
       if (retryable && usable.length && usable.every(candidate => candidate.cooldownUntil > Date.now())) {
         throw cooldownError(usable);
       }

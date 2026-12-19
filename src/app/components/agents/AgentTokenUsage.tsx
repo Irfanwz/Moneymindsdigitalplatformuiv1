@@ -140,7 +140,9 @@ export function AgentTokenUsage({
                   {number(call.totalTokens)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {call.status === "response_received"
+                  {call.status === "skipped"
+                    ? call.reason || "Not sent."
+                    : call.status === "response_received"
                     ? "Response received. Tokens count even if its contents were unusable."
                     : call.status === "running"
                       ? active

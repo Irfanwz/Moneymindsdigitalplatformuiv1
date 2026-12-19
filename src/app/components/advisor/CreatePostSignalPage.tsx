@@ -197,7 +197,7 @@ export function CreatePostSignalPage() {
               <div className="space-y-6">
                 <div>
                   <Label>Signal Type *</Label>
-                  <div className="grid grid-cols-4 gap-3 mt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
                     {([
                       { value: "buy", label: "Buy", icon: TrendingUp },
                       { value: "sell", label: "Sell", icon: TrendingDown },
