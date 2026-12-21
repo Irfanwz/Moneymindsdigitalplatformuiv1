@@ -104,6 +104,7 @@ describe("MongoDB store refresh", () => {
 
     gate.resolve();
     await refreshing;
+    await store.whenIdle();
     fake.gate = null;
 
     // The finished result must survive, in memory and in the database.
@@ -123,6 +124,7 @@ describe("MongoDB store refresh", () => {
     expect(await store.updateAgentRun(run.id, { status: "running", stage: "Starting" }, "queued")).toBeTruthy();
     gate.resolve();
     await refreshing;
+    await store.whenIdle();
     fake.gate = null;
 
     // This is the save that used to fail with "Run is no longer active": it needs the run to still be "running".
@@ -138,8 +140,30 @@ describe("MongoDB store refresh", () => {
     stored.value = { ...stored.value, status: "failed", error: "changed elsewhere" };
 
     vi.setSystemTime(Date.now() + 6000);
+    // The stale read answers from memory at once and starts a refresh in the background.
+    expect((await store.getAgentRun(run.id)).status).toBe(run.status);
+    await store.whenIdle();
     const refreshed = await store.getAgentRun(run.id);
     expect(refreshed.status).toBe("failed");
     expect(refreshed.error).toBe("changed elsewhere");
+  });
+
+  it("answers a stale read without waiting for the refresh from the database", async () => {
+    const run = await store.createAgentRun({ userId: "u1", agentKey: "verification", targetId: "t1" });
+    vi.setSystemTime(Date.now() + 6000);
+    const gate = deferred();
+    fake.gate = gate.promise;
+    // The refresh read is held back; the read must still resolve.
+    let answered = false;
+    const read = store.getAgentRun(run.id).then((r) => { answered = true; return r; });
+    await flush();
+    await flush();
+    expect(answered).toBe(true);
+    expect((await read).id).toBe(run.id);
+    // A second stale read does not start another refresh while one is running.
+    await store.getAgentRun(run.id);
+    gate.resolve();
+    await store.whenIdle();
+    fake.gate = null;
   });
 });

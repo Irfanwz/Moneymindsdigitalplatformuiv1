@@ -245,7 +245,16 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
       });
     }
     await loadPromise;
-    if (refreshIfStale && Date.now() - lastLoadedAt > 5000) {
+    // Reads are answered from memory straight away. Re-reading every collection from Atlas takes
+    // several seconds, and doing it inside the request made a page load (login, publishing) wait
+    // that long every few seconds. The refresh now runs in the background, one at a time.
+    if (refreshIfStale && Date.now() - lastLoadedAt > 5000) refreshInBackground();
+  }
+
+  let refreshPromise = null;
+  function refreshInBackground() {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
       // Flush local changes first: re-hydrating over unsynced rows (e.g. a running agent run)
       // made later updates fail with "Run is no longer active".
       await scheduleSync();
@@ -255,7 +264,16 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
         return;
       }
       await hydrateAll();
-    }
+    })()
+      .catch((error) => {
+        // Keep serving memory; try again after the next stale interval.
+        lastLoadedAt = Date.now();
+        console.error("[mongo-store] Background refresh failed:", error?.message || error);
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+    return refreshPromise;
   }
 
   function isDirty() {
@@ -368,7 +386,13 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
       await ensureLoaded();
       return new GridFSBucket(db, { bucketName });
     },
+    // Resolves once a running background refresh and queued writes have finished.
+    async whenIdle() {
+      if (refreshPromise) await refreshPromise;
+      await writeChain;
+    },
     async close() {
+      if (refreshPromise) await refreshPromise;
       await writeChain;
       if (client) await client.close();
       client = null;
