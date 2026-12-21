@@ -90,8 +90,8 @@ async function theme(page, value) {
   // Simulate a preference update from another same-origin tab. Separate tests
   // below use the actual UI toggle and a real second tab as well.
   await page.evaluate(value => {
-    localStorage.setItem("moneyminds-theme", value);
-    window.dispatchEvent(new StorageEvent("storage", { key: "moneyminds-theme", newValue: value }));
+    localStorage.setItem("moneyminds-theme-v2", value);
+    window.dispatchEvent(new StorageEvent("storage", { key: "moneyminds-theme-v2", newValue: value }));
   }, value);
   await page.waitForFunction(value => document.documentElement.classList.contains("dark") === (value === "dark") && getComputedStyle(document.documentElement).colorScheme === value, {}, value);
   // Wait for the real CSS color transitions, including on background tabs.
@@ -170,14 +170,15 @@ try {
   await publicPage.browserContext().close();
 
   for (const init of [
-    () => localStorage.setItem("moneyminds-theme", "invalid"),
+    () => localStorage.setItem("moneyminds-theme-v2", "invalid"),
     () => { Storage.prototype.getItem = () => { throw new Error("storage blocked"); }; Storage.prototype.setItem = () => { throw new Error("storage blocked"); }; },
   ]) {
     const page = await newPage(null, init);
     await go(page, "/apply");
-    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark")), true);
+    // Invalid or unavailable storage falls back to the light default.
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark")), false);
     await page.click('[aria-label="Toggle color theme"]');
-    await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+    await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
     await page.browserContext().close();
   }
   checked.push("Invalid and unavailable browser storage");

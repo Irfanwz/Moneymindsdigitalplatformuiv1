@@ -228,3 +228,10 @@
     line-height: 1.5;
   }
 }
+
+/* Public site: numbers and labels use the normal typeface instead of a code-style
+   monospace (the admin workspace does the same in admin-theme.css). */
+.font-mono {
+  font-family: var(--font-family-sans);
+  font-variant-numeric: tabular-nums;
+}

@@ -970,7 +970,7 @@ export function FindAdvisorsPage({ userRole }: FindAdvisorsPageProps) {
               <div className="flex items-center gap-2">
                 <Button 
                   onClick={handleSearch}
-                  className="bg-gradient-to-r from-cyan-600 via-teal-500 to-emerald-500 dark:from-cyan-500 dark:via-teal-400 dark:to-emerald-400 hover:from-cyan-500 hover:to-emerald-400 text-white dark:text-slate-950 font-bold text-xs rounded-none px-5 py-2.5 flex items-center gap-2 shadow-sm dark:shadow-[0_0_14px_rgba(6,182,212,0.3)] transition-all cursor-pointer"
+                  className="bg-gradient-to-r from-cyan-600 via-teal-500 to-emerald-500 dark:from-cyan-500 dark:via-teal-400 dark:to-emerald-400 hover:from-cyan-500 hover:to-emerald-400 text-white dark:text-slate-950 font-bold text-xs rounded-none px-5 py-2.5 flex items-center gap-2 shadow-sm dark: transition-all cursor-pointer"
                 >
                   <Filter className="h-3.5 w-3.5" />
                   <span>Search</span>

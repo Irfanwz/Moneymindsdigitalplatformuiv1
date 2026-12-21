@@ -161,6 +161,8 @@ async function newPage(user) {
     httpOnly: true,
     sameSite: "Strict",
   });
+  // The app only restores a session when this marker cookie is present.
+  await context.setCookie({ name: "mm_session", value: "1", url: origin, sameSite: "Strict" });
   const page = await context.newPage();
   observedRequests.set(page,[]);
   page.on('request',req=>{if(req.url().startsWith(origin+'/api/'))observedRequests.get(page).push(new URL(req.url()).pathname);});

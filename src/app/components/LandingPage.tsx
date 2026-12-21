@@ -391,9 +391,9 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 selection:bg-emerald-500 selection:text-white transition-colors duration-200">
-      {/* High-Level Cinematic Fintech Loader */}
+      {/* Brief loading screen */}
       {showLoader && (
-        <HighLevelLoader onComplete={() => setShowLoader(false)} minDuration={2200} />
+        <HighLevelLoader onComplete={() => setShowLoader(false)} />
       )}
 
       <Header showTicker />
@@ -401,8 +401,6 @@ export function LandingPage() {
       {/* --- HERO SECTION WITH 3D FINTECH PHONE & COINS VISUAL --- */}
       <section className="relative pt-16 pb-24 lg:pt-20 lg:pb-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
         {/* Glow ambient meshes */}
-        <div className="absolute top-1/4 left-1/4 w-[600px] h-[450px] bg-gradient-to-tr from-emerald-500/15 via-teal-500/10 to-cyan-500/15 rounded-full blur-[130px] pointer-events-none -z-10" />
-        <div className="absolute top-1/3 right-10 w-[550px] h-[550px] bg-gradient-to-bl from-cyan-500/15 via-indigo-600/15 to-purple-600/15 rounded-full blur-[140px] pointer-events-none -z-10" />
 
         <div className="w-full max-w-[1780px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -416,7 +414,7 @@ export function LandingPage() {
                 transition={{ duration: 0.5 }}
                 className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 shadow-sm shadow-emerald-500/5 mb-8"
               >
-                <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
                 <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase">
                   Audited Financial Minds &amp; Verified Dealflow
                 </span>
@@ -430,7 +428,7 @@ export function LandingPage() {
                 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight leading-[1.12] mb-6"
               >
                 Where Smart Capital &amp;{" "}
-                <span className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 bg-clip-text text-transparent">
+                <span className="text-emerald-700 dark:text-emerald-400">
                   Audited Financial Minds
                 </span>{" "}
                 Meet.
@@ -455,7 +453,7 @@ export function LandingPage() {
                 className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 w-full sm:w-auto mb-14"
               >
                 <a href="#advisors" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full sm:w-auto h-13 px-8 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white font-semibold text-base shadow-lg shadow-emerald-500/25 rounded-none border-0 transition-all duration-200">
+                  <Button size="lg" className="w-full sm:w-auto h-13 px-8 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-base shadow-sm rounded-none border-0 transition-all duration-200">
                     Explore Public Advisors
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -497,14 +495,10 @@ export function LandingPage() {
             <div className="lg:col-span-5 relative flex items-center justify-center min-h-[460px] sm:min-h-[520px] select-none">
               
               {/* Concentric Ambient Light Rings behind phones */}
-              <div className="absolute w-[360px] h-[360px] rounded-full bg-cyan-500/20 dark:bg-cyan-500/25 blur-3xl pointer-events-none" />
-              <div className="absolute w-[280px] h-[280px] rounded-full bg-purple-500/15 dark:bg-purple-500/20 blur-2xl pointer-events-none" />
 
               {/* FLOATING 3D COIN 1: Gold Bitcoin (Top Left) */}
               <motion.div
-                animate={{ y: [0, -12, 0], rotate: [0, 8, 0] }}
-                transition={{ repeat: Infinity, duration: 4.2, ease: "easeInOut" }}
-                className="absolute -top-6 left-2 sm:left-4 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-200 border-[3px] border-yellow-200/95 shadow-[0_0_32px_rgba(245,158,11,0.75)] cursor-pointer transform -rotate-12"
+                className="absolute -top-6 left-2 sm:left-4 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-200 border-[3px] border-yellow-200/95 cursor-pointer transform -rotate-12"
               >
                 <div className="w-12 h-12 sm:w-15 sm:h-15 rounded-full border-2 border-amber-600/45 flex items-center justify-center bg-amber-400/95 shadow-inner">
                   <span className="font-black text-amber-950 text-2xl sm:text-3xl font-mono leading-none">₿</span>
@@ -513,9 +507,7 @@ export function LandingPage() {
 
               {/* FLOATING 3D COIN 2: Cyan Ethereum (Top Right) */}
               <motion.div
-                animate={{ y: [0, 14, 0], rotate: [0, -10, 0] }}
-                transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 0.6 }}
-                className="absolute top-6 -right-3 sm:right-0 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-cyan-600 via-teal-400 to-cyan-200 border-[3px] border-cyan-200/95 shadow-[0_0_32px_rgba(6,182,212,0.75)] transform rotate-12"
+                className="absolute top-6 -right-3 sm:right-0 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-cyan-600 via-teal-400 to-cyan-200 border-[3px] border-cyan-200/95 transform rotate-12"
               >
                 <div className="w-12 h-12 sm:w-15 sm:h-15 rounded-full border-2 border-cyan-700/45 flex items-center justify-center bg-cyan-400/95 shadow-inner">
                   <span className="font-black text-cyan-950 text-2xl sm:text-3xl font-mono leading-none">Ξ</span>
@@ -524,9 +516,7 @@ export function LandingPage() {
 
               {/* FLOATING 3D COIN 3: Emerald Dollar / MoneyMinds Coin (Bottom Right) */}
               <motion.div
-                animate={{ y: [0, -10, 0], rotate: [0, 6, 0] }}
-                transition={{ repeat: Infinity, duration: 4.6, ease: "easeInOut", delay: 1.2 }}
-                className="absolute -bottom-6 right-4 sm:right-6 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-400 to-teal-200 border-[3px] border-emerald-200/95 shadow-[0_0_32px_rgba(16,185,129,0.75)] transform rotate-6"
+                className="absolute -bottom-6 right-4 sm:right-6 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-400 to-teal-200 border-[3px] border-emerald-200/95 transform rotate-6"
               >
                 <div className="w-12 h-12 sm:w-15 sm:h-15 rounded-full border-2 border-emerald-700/45 flex items-center justify-center bg-emerald-400/95 shadow-inner">
                   <span className="font-black text-emerald-950 text-2xl sm:text-3xl font-mono leading-none">$</span>
@@ -535,9 +525,7 @@ export function LandingPage() {
 
               {/* FLOATING 3D COIN 4: Purple Alpha Token (Bottom Left) */}
               <motion.div
-                animate={{ y: [0, 10, 0], rotate: [0, -8, 0] }}
-                transition={{ repeat: Infinity, duration: 5.4, ease: "easeInOut", delay: 1.8 }}
-                className="absolute bottom-2 -left-3 sm:left-0 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 via-indigo-400 to-purple-200 border-[3px] border-purple-200/95 shadow-[0_0_30px_rgba(168,85,247,0.7)] transform -rotate-6"
+                className="absolute bottom-2 -left-3 sm:left-0 z-40 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 via-indigo-400 to-purple-200 border-[3px] border-purple-200/95 transform -rotate-6"
               >
                 <div className="w-12 h-12 sm:w-15 sm:h-15 rounded-full border-2 border-purple-700/45 flex items-center justify-center bg-purple-400/95 shadow-inner">
                   <span className="font-black text-purple-950 text-2xl sm:text-3xl font-mono leading-none">α</span>
@@ -562,7 +550,7 @@ export function LandingPage() {
                   <div className="flex items-center justify-between text-[10px] text-slate-400 mb-2 font-mono">
                     <span className="text-white font-semibold">9:41</span>
                     <div className="w-14 h-3.5 bg-black rounded-full mx-auto flex items-center justify-center border border-slate-800">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
                     </div>
                     <span>5G</span>
                   </div>
@@ -605,7 +593,7 @@ export function LandingPage() {
                         d="M0,45 L20,30 L40,48 L60,18 L80,38 L100,24 L120,40 L140,12 L160,28 L160,60 L0,60 Z"
                         fill="url(#purpleNeon)"
                       />
-                      <circle cx="140" cy="12" r="3" fill="#a855f7" className="animate-ping" />
+                      <circle cx="140" cy="12" r="3" fill="#a855f7" className="" />
                       <circle cx="140" cy="12" r="3" fill="#ffffff" />
                     </svg>
                   </div>
@@ -643,7 +631,7 @@ export function LandingPage() {
                   <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2 font-mono">
                     <span className="font-semibold">9:41</span>
                     <div className="w-18 h-4 bg-black rounded-full mx-auto flex items-center justify-center">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
                     </div>
                     <div className="flex items-center gap-1">
                       <Zap className="h-2.5 w-2.5 text-amber-400" />
@@ -718,7 +706,7 @@ export function LandingPage() {
                           d="M0,38 Q20,15 40,32 T80,18 T120,28 T160,8 L160,50 L0,50 Z"
                           fill="url(#cyanNeon)"
                         />
-                        <circle cx="160" cy="8" r="3.5" fill="#10b981" className="animate-ping" />
+                        <circle cx="160" cy="8" r="3.5" fill="#10b981" className="" />
                         <circle cx="160" cy="8" r="3" fill="#10b981" />
                       </svg>
                     </div>
@@ -806,7 +794,7 @@ export function LandingPage() {
 
               <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${
                 (prices?.btcChange ?? 0) >= 0
-                  ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]" 
+                  ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30" 
                   : "bg-red-50 dark:bg-red-950/70 text-red-700 dark:text-red-400 border-red-300 dark:border-red-500/30"
               }`}>
                 {typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"}
@@ -816,7 +804,7 @@ export function LandingPage() {
             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">
               <span className="text-slate-400 dark:text-slate-500">Market Reference</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 24h Continuous
               </span>
             </div>
@@ -831,7 +819,7 @@ export function LandingPage() {
                   <div className="w-full h-full rounded-[14px] bg-gradient-to-tr from-emerald-900/90 via-teal-800/80 to-emerald-600/90 flex items-center justify-center relative overflow-hidden border border-emerald-300/40 shadow-[inset_0_2px_4px_rgba(255,255,255,0.3),inset_0_-2px_4px_rgba(0,0,0,0.5)]">
                     <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-emerald-200/30 blur-[1px] pointer-events-none" />
                     <Users className="h-5 w-5 text-emerald-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] relative z-10" />
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400 border border-emerald-950 shadow-[0_0_6px_#34d399] animate-pulse" />
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-400 border border-emerald-950" />
                   </div>
                 </div>
 
@@ -843,7 +831,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
                 Live
               </span>
             </div>
@@ -874,7 +862,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/70 text-cyan-700 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30 shadow-[0_0_8px_rgba(6,182,212,0.2)]">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/70 text-cyan-700 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30">
                 +14% MoM
               </span>
             </div>
@@ -905,7 +893,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 shadow-[0_0_8px_rgba(147,51,234,0.2)] flex items-center gap-1">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 flex items-center gap-1">
                 <Lock className="h-2.5 w-2.5 text-purple-600 dark:text-purple-400" />
                 Zero Hindsight
               </span>
@@ -940,7 +928,7 @@ export function LandingPage() {
               <Button
                 variant="outline"
                 onClick={() => navigate("/advisors")}
-                className="border-cyan-500/50 text-cyan-600 dark:text-cyan-400 hover:text-white hover:bg-cyan-950/60 rounded-none text-xs font-semibold px-3.5 py-1.5 flex items-center gap-1.5 shadow-[0_0_12px_rgba(6,182,212,0.15)] transition-all cursor-pointer"
+                className="border-cyan-500/50 text-cyan-600 dark:text-cyan-400 hover:text-white hover:bg-cyan-950/60 rounded-none text-xs font-semibold px-3.5 py-1.5 flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5 text-cyan-500 dark:text-cyan-400" />
                 View All Advisors
@@ -1217,7 +1205,7 @@ export function LandingPage() {
                       e.stopPropagation();
                       navigate("/advisors");
                     }}
-                    className="w-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-xl py-2.5 flex items-center justify-center gap-1.5 shadow-[0_0_14px_rgba(6,182,212,0.3)] transition-all group-hover:scale-[1.02] cursor-pointer"
+                    className="w-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-xl py-2.5 flex items-center justify-center gap-1.5 transition-all group-hover:scale-[1.02] cursor-pointer"
                   >
                     <span>Browse All Advisors</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1234,7 +1222,6 @@ export function LandingPage() {
       {/* --- PUBLIC STARTUPS SHOWCASE (EXACT FAN OF CARDS ANIMATION) --- */}
       <section id="startups" className="py-20 px-4 sm:px-6 lg:px-8 bg-slate-50/80 dark:bg-[#070b14] border-t border-slate-200/80 dark:border-slate-800/70 w-full relative overflow-hidden scroll-mt-36 lg:scroll-mt-40 transition-colors duration-300">
         {/* Soft Ambient Spotlight Glow across the entire fan */}
-        <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-[radial-gradient(ellipse_at_center,rgba(6,182,212,0.18)_0%,rgba(124,58,237,0.12)_45%,transparent_70%)] blur-[90px] pointer-events-none" />
 
         {/* Scoped CSS for the exact Card Fan Animation & Layout */}
         <style>{`
@@ -1309,7 +1296,6 @@ export function LandingPage() {
             height: 9px;
             border-radius: 50%;
             background: #a855f7;
-            box-shadow: 0 0 12px #a855f7;
           }
           .venture-note strong {
             color: #0f172a;
@@ -1402,84 +1388,84 @@ export function LandingPage() {
           .vcard.c1 {
             background: linear-gradient(155deg, #0284c7 0%, #0369a1 40%, #082f49 100%);
             border: 1.5px solid #38bdf8;
-            box-shadow: 0 20px 45px -8px rgba(2, 132, 199, 0.45), 0 0 28px -4px rgba(56, 189, 248, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 0.5%; top: 118px; transform: rotate(-5deg); z-index: 1; height: 438px;
           }
           .vcard.c1:hover, .vcard.c1.front {
             border-color: #7dd3fc;
-            box-shadow: 0 34px 70px -10px rgba(2, 132, 199, 0.65), 0 0 45px 6px rgba(56, 189, 248, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c1 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c2 {
             background: linear-gradient(155deg, #059669 0%, #047857 40%, #064e3b 100%);
             border: 1.5px solid #34d399;
-            box-shadow: 0 20px 45px -8px rgba(5, 150, 105, 0.45), 0 0 28px -4px rgba(52, 211, 153, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 13%; top: 210px; transform: rotate(-6deg); z-index: 2; height: 445px;
           }
           .vcard.c2:hover, .vcard.c2.front {
             border-color: #6ee7b7;
-            box-shadow: 0 34px 70px -10px rgba(5, 150, 105, 0.65), 0 0 45px 6px rgba(52, 211, 153, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c2 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c3 {
             background: linear-gradient(155deg, #2563eb 0%, #1d4ed8 40%, #172554 100%);
             border: 1.5px solid #60a5fa;
-            box-shadow: 0 20px 45px -8px rgba(37, 99, 235, 0.45), 0 0 28px -4px rgba(96, 165, 250, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 28.5%; top: 8px; transform: rotate(-3deg); z-index: 3; height: 420px;
           }
           .vcard.c3:hover, .vcard.c3.front {
             border-color: #93c5fd;
-            box-shadow: 0 34px 70px -10px rgba(37, 99, 235, 0.65), 0 0 45px 6px rgba(96, 165, 250, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c3 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c4 {
             background: linear-gradient(155deg, #0d9488 0%, #0f766e 40%, #134e4a 100%);
             border: 1.5px solid #2dd4bf;
-            box-shadow: 0 20px 45px -8px rgba(13, 148, 136, 0.45), 0 0 28px -4px rgba(45, 212, 191, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 40%; top: 178px; transform: rotate(5deg); z-index: 3; height: 445px;
           }
           .vcard.c4:hover, .vcard.c4.front {
             border-color: #5eead4;
-            box-shadow: 0 34px 70px -10px rgba(13, 148, 136, 0.65), 0 0 45px 6px rgba(45, 212, 191, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c4 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c5 {
             background: linear-gradient(155deg, #7c3aed 0%, #6d28d9 40%, #3b0764 100%);
             border: 1.5px solid #c084fc;
-            box-shadow: 0 20px 45px -8px rgba(124, 58, 237, 0.5), 0 0 32px -4px rgba(192, 132, 252, 0.45);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 57%; top: 48px; transform: rotate(0deg); z-index: 4; height: 420px;
           }
           .vcard.c5:hover, .vcard.c5.front {
             border-color: #e9d5ff;
-            box-shadow: 0 34px 70px -10px rgba(124, 58, 237, 0.7), 0 0 48px 6px rgba(192, 132, 252, 0.65);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c5 .chip { background: rgba(255, 255, 255, 0.28); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c6 {
             background: linear-gradient(155deg, #d97706 0%, #b45309 40%, #451a03 100%);
             border: 1.5px solid #fbbf24;
-            box-shadow: 0 20px 45px -8px rgba(217, 119, 6, 0.45), 0 0 28px -4px rgba(251, 191, 36, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 66.5%; top: 205px; transform: rotate(5deg); z-index: 5; height: 445px;
           }
           .vcard.c6:hover, .vcard.c6.front {
             border-color: #fde68a;
-            box-shadow: 0 34px 70px -10px rgba(217, 119, 6, 0.65), 0 0 45px 6px rgba(251, 191, 36, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c6 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
           .vcard.c7 {
             background: linear-gradient(155deg, #0284c7 0%, #0369a1 40%, #0c4a6e 100%);
             border: 1.5px solid #38bdf8;
-            box-shadow: 0 20px 45px -8px rgba(2, 132, 199, 0.45), 0 0 28px -4px rgba(56, 189, 248, 0.4);
+            box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.28);
             left: 82.5%; top: 28px; transform: rotate(3deg); z-index: 6; height: 448px;
           }
           .vcard.c7:hover, .vcard.c7.front {
             border-color: #7dd3fc;
-            box-shadow: 0 34px 70px -10px rgba(2, 132, 199, 0.65), 0 0 45px 6px rgba(56, 189, 248, 0.6);
+            box-shadow: 0 20px 40px -14px rgba(15, 23, 42, 0.35);
           }
           .vcard.c7 .chip { background: rgba(255, 255, 255, 0.25); border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; }
 
@@ -1636,7 +1622,7 @@ export function LandingPage() {
                   <span className="chip">{startup.num}</span>
                   {startup.num === "05" && (
                     <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                      <span className="hidden absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-purple-500"></span>
                     </span>
                   )}
@@ -1712,14 +1698,12 @@ export function LandingPage() {
       {/* --- OUR STORY SECTION (SPECTACULAR INTERACTIVE VERIFICATION PROTOCOL) --- */}
       <section id="our-story" className="py-24 px-4 sm:px-8 lg:px-12 xl:px-16 border-t border-slate-200/80 dark:border-slate-800/70 w-full relative overflow-hidden bg-slate-50/70 dark:bg-[#070b14] scroll-mt-36 lg:scroll-mt-40 transition-colors duration-300">
         {/* Ambient Glow Orbs */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-cyan-500/5 dark:bg-cyan-500/5 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute bottom-1/4 right-10 w-[500px] h-[300px] bg-purple-500/5 dark:bg-purple-500/5 blur-[130px] rounded-full pointer-events-none" />
 
         <div className="w-full max-w-[1780px] mx-auto relative z-10">
           {/* Header with Radar Beacon */}
           <div className="text-center max-w-3xl mx-auto mb-14">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/25 tracking-wider uppercase mb-3 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400"></span>
               Timestamped Track Records
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mt-1 mb-4 leading-tight">
@@ -1887,25 +1871,25 @@ export function LandingPage() {
                 </div>
 
                 {/* Live Audit Engine Terminal Simulation */}
-                <div className="p-6 rounded-3xl bg-slate-950 text-slate-200 border border-slate-800 font-mono text-xs shadow-2xl relative overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 text-slate-400">
+                <div className="p-6 rounded-3xl bg-white text-slate-700 border border-slate-200 dark:bg-slate-950 dark:text-slate-200 dark:border-slate-800 font-mono text-xs shadow-sm dark:shadow-2xl relative overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-3 text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-                      <span className="text-emerald-400 font-bold uppercase tracking-wider text-[11px]">LIVE VERIFICATION ENGINE RUNNING • CRON SYNC ACTIVE</span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider text-[11px]">LIVE VERIFICATION ENGINE RUNNING • CRON SYNC ACTIVE</span>
                     </div>
                     <span className="text-slate-500 text-[10px]">PROTOCOL v2.4 • BLOCK #894,204</span>
                   </div>
-                  <div className="space-y-1.5 text-slate-300">
-                    <div className="text-cyan-400">
+                  <div className="space-y-1.5 text-slate-600 dark:text-slate-300">
+                    <div className="text-cyan-800 dark:text-cyan-400">
                       [2026-11-23 10:14:02 UTC] &gt;&gt; INGESTION: Signal #MM-9042 from Dr. Marcus Vance, CFA (Elite Tier 96)
                     </div>
-                    <div className="text-slate-400 pl-4">
+                    <div className="text-slate-500 dark:text-slate-400 pl-4">
                       ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"} ({typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"} 24h) | Variance: +0.21%
                     </div>
-                    <div className="text-slate-400 pl-4">
+                    <div className="text-slate-500 dark:text-slate-400 pl-4">
                       ├─ Timestamp saved | Status: RECORDED
                     </div>
-                    <div className="text-emerald-400 pl-4 font-bold">
+                    <div className="text-emerald-700 dark:text-emerald-400 pl-4 font-bold">
                       └─ AUDIT RESULT: MATHEMATICALLY RESOLVED • ACCURACY: {platformStats?.verifiedAccuracy || "n/a"} • CREDIBILITY BOOST: +0.8
                     </div>
                   </div>
@@ -2005,13 +1989,12 @@ export function LandingPage() {
       <section id="work-with-us" className="py-24 px-4 sm:px-8 lg:px-12 xl:px-16 bg-slate-50 dark:bg-[#060a13] border-t border-slate-200 dark:border-slate-800/80 w-full relative overflow-hidden scroll-mt-36 lg:scroll-mt-40 transition-colors duration-300">
         {/* Architectural Tech Grid Lines in Background */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#131d31_1px,transparent_1px),linear-gradient(to_bottom,#131d31_1px,transparent_1px)] bg-[size:48px_48px] opacity-40 pointer-events-none" />
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[350px] bg-gradient-to-r from-emerald-500/5 via-cyan-500/5 to-purple-500/5 blur-[120px] rounded-full pointer-events-none" />
 
         <div className="w-full max-w-[1780px] mx-auto relative z-10">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-none text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 tracking-wider uppercase mb-3 shadow-sm">
-              <span className="w-2 h-2 bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
+              <span className="w-2 h-2 bg-emerald-500 dark:bg-emerald-400"></span>
               ECOSYSTEM ARCHITECTURE // 03 TIERS
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mt-1 mb-4 leading-tight">
@@ -2041,7 +2024,7 @@ export function LandingPage() {
                       ROLE 01 // ADVISORS
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       LIVE AUDITING
                     </span>
                   </div>
@@ -2076,7 +2059,7 @@ export function LandingPage() {
                             strokeWidth="2.5"
                             strokeLinecap="round"
                           />
-                          <circle cx="200" cy="4" r="3.5" fill="#10b981" className="animate-pulse" />
+                          <circle cx="200" cy="4" r="3.5" fill="#10b981" className="" />
                         </svg>
                       </div>
                     </div>
@@ -2154,7 +2137,7 @@ export function LandingPage() {
                       ROLE 02 // STARTUPS
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                       SEED-TO-SERIES A
                     </span>
                   </div>
@@ -2254,7 +2237,7 @@ export function LandingPage() {
                       ROLE 03 // INVESTORS
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-ping" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
                       PRIVATE BY DEFAULT
                     </span>
                   </div>
@@ -2342,7 +2325,6 @@ export function LandingPage() {
       {/* --- NEWSLETTER SECTION: EXCLUSIVE ENVELOPE INVITATION (MATCHING IMAGE 3) --- */}
       <section className="py-28 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-100/90 dark:bg-[#070b14] border-t border-slate-200/80 dark:border-slate-800/80 text-white transition-colors">
         {/* Ambient backlight glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[650px] bg-gradient-to-tr from-amber-500/25 via-orange-500/25 to-rose-500/15 dark:from-amber-600/15 dark:via-orange-600/20 dark:to-rose-600/10 blur-[140px] rounded-full pointer-events-none" />
 
         <div className="container mx-auto max-w-6xl relative z-10 flex flex-col items-center">
           

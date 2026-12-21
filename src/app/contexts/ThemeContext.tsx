@@ -8,15 +8,16 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-const THEME_KEY = "moneyminds-theme";
-const resolveTheme = (value: string | null): Theme => value === "light" ? "light" : "dark";
+// "-v2": the default became light; the old key holds the old dark default for earlier visitors.
+const THEME_KEY = "moneyminds-theme-v2";
+const resolveTheme = (value: string | null): Theme => value === "dark" ? "dark" : "light";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     try {
       return resolveTheme(localStorage.getItem(THEME_KEY));
     } catch {
-      return "dark";
+      return "light";
     }
   });
 

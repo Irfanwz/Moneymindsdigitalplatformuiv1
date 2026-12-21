@@ -11,6 +11,8 @@
     "dev:full": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:local": "concurrently -k \"npm:dev:local-api\" \"npm:dev:client\"",
     "dev:local-api": "node scripts/dev-local-api.mjs",
+    "dev:devdb": "concurrently -k \"npm:dev:devdb-api\" \"npm:dev:client\"",
+    "dev:devdb-api": "node scripts/dev-local-api.mjs --dev-db",
     "start:server": "node server/index.js",
     "db:migrate": "node server/migrations/runner.js",
     "db:migrate:status": "node server/migrations/runner.js --status",

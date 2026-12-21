@@ -30,7 +30,7 @@ try {
     const page=await context.newPage();
     await page.emulateTimezone("Asia/Karachi");
     await page.setViewport({width:theme==="dark" ? 390 : 1280,height:900});
-    await page.evaluateOnNewDocument(theme=>localStorage.setItem("moneyminds-theme",theme),theme);
+    await page.evaluateOnNewDocument(theme=>localStorage.setItem("moneyminds-theme-v2",theme),theme);
     page.on("pageerror",error=>errors.push(error.message));
     let published;
     await page.setRequestInterception(true);
