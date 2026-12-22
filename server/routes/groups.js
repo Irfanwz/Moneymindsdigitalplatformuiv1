@@ -3,6 +3,7 @@ import { canManageGroupContent, canReadGroupContent, canSelfJoinGroup, requireSi
 import { normalizeGroupInput, normalizeSignalInput } from "../advisorGroups.js";
 import { createAuthenticate, requireApprovedRole } from "../middleware/auth.js";
 import { paginate, trimText } from "../utils.js";
+import { isDemoUser } from "../demoAccounts.js";
 import { queueSignalAgents } from "../services/agentService.js";
 import { validateFeeCap } from "../services/credibilityService.js";
 
@@ -15,11 +16,17 @@ export function createGroupsRouter(store) {
   // --- Browse Groups ---
   router.get("/groups/browse", authenticate, async (req, res, next) => {
     try {
-      const groups = await store.listPublicGroups();
+      const viewer = await store.findUserById(req.auth.userId);
+      const all = await store.listPublicGroups();
+      // Groups run by demo accounts are only shown to administrators and other demo accounts.
+      const showDemo = viewer?.isAdmin || isDemoUser(viewer);
+      const owners = new Map();
+      for (const g of all) if (!owners.has(g.advisorId)) owners.set(g.advisorId, await store.findUserById(g.advisorId));
+      const groups = all.filter((g) => showDemo || !isDemoUser(owners.get(g.advisorId)));
       const memberships = await store.listUserMemberships(req.auth.userId);
       const joinedGroupIds = new Set(memberships.map((m) => m.groupId));
       const enriched = await Promise.all(groups.map(async (g) => {
-        const advisor = await store.findUserById(g.advisorId);
+        const advisor = owners.get(g.advisorId);
         return { ...g, advisorName: advisor?.fullName || "Unknown", isJoined: joinedGroupIds.has(g.id) };
       }));
       const { data, pagination } = paginate(enriched, req.query);

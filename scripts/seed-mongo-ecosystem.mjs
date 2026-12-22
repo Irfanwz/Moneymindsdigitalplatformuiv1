@@ -13,6 +13,16 @@ if (!mongoUri) {
   process.exit(1);
 }
 
+// "moneyminds" is the database the live site uses. Writing there needs an explicit flag, and the
+// live API must be stopped first: it keeps the data in memory and writes it back.
+if (mongoDbName === "moneyminds" && !process.argv.includes("--live")) {
+  console.error('Refusing to seed "moneyminds" (the live database) without --live. Stop the live API first.');
+  process.exit(1);
+}
+
+// Collections to leave out, e.g. SEED_SKIP=payments,billing_ledger,payouts,admin_audit
+const SKIP = new Set((process.env.SEED_SKIP || "").split(",").map((s) => s.trim()).filter(Boolean));
+
 const SECTORS = [
   "FinTech",
   "AI & Machine Learning",
@@ -87,6 +97,7 @@ const seedUuid = (prefixHex, n) =>
 const isoDaysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
 
 async function upsertBatch(col, items) {
+  if (SKIP.has(col.collectionName)) return;
   if (!items.length) return;
   // Clean legacy non-UUID seed rows if present
   await col.deleteMany({ _docKey: { $regex: "^seed-" } });
@@ -101,6 +112,7 @@ async function upsertBatch(col, items) {
 }
 
 async function upsertMapBatch(col, entries) {
+  if (SKIP.has(col.collectionName)) return;
   if (!entries.length) return;
   await col.deleteMany({ key: { $regex: "^seed-" } });
   const bulk = entries.map(([key, value]) => ({
