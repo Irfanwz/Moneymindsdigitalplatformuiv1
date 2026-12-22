@@ -197,7 +197,7 @@ export function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder={mode === "admin" ? "admin@moneyminds.local" : "you@example.com"}
+                  placeholder="you@example.com"
                   required
                 />
               </div>

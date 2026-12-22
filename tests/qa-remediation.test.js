@@ -209,6 +209,14 @@ describe("UAT-120 market data never invents a price", () => {
     expect(res.body.stats.find((s) => s.label === "Ethereum")).toMatchObject({ value: "Unavailable", available: false });
     vi.unstubAllGlobals();
   });
+  it("an unreachable price provider is reported as unavailable, not as a server error", async () => {
+    vi.resetModules();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    const { createApp: freshApp } = await import("../server/app.js");
+    const res = await request(freshApp(createMemoryStore(), { backgroundJobs: false })).get("/api/public/market").expect(502);
+    expect(res.body.message).toMatch(/unavailable/);
+    vi.unstubAllGlobals();
+  });
   it("the market service returns an explicit unavailable state and no sample data", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -321,12 +329,38 @@ describe("F-PAY-07 CAD currency and Canadian sales tax", () => {
     expect((await send({}).expect(400)).body.message).toMatch(/province/);
     const quote = await request(app).post("/api/payments/quote").set(auth(investor)).send({ itemType: "group_monthly", itemId: group.id, province: "ON" }).expect(200);
     expect(quote.body.quote.total).toBe(56.5);
+    // UAT LIVE-04: a joining-fee quote on a monthly-only group says which plan to use.
+    const join = await request(app).post("/api/payments/quote").set(auth(investor)).send({ itemType: "group_join", itemId: group.id, province: "ON" }).expect(400);
+    expect(join.body.message).toMatch(/billed monthly.*group_monthly/);
+    // The browse list tells the website which fee is still owed.
+    const due = async () => (await request(app).get("/api/groups/browse").set(auth(investor)).expect(200)).body.groups.find((g) => g.id === group.id).paymentDue;
+    expect(await due()).toBe("group_monthly");
     const paid = await send({ province: "ON" }).expect(201);
     expect(paid.body.payment).toMatchObject({ currency: "CAD", amount: 56.5 });
     const [row] = await store.listPaymentsByUser(investor.id);
     expect(row).toMatchObject({ subtotal: 50, taxAmount: 6.5, taxLabel: "HST", taxProvince: "ON" });
+    expect(await due()).toBeNull();
     // Tax is not advisor revenue: earnings are based on the pre-tax price.
     expect((await store.getAdvisorBalances(advisor.id))[0]).toMatchObject({ currency: "CAD", balance: 50 });
+  });
+});
+
+describe("LIVE-04 groups with a joining fee and a monthly fee", () => {
+  it("asks for the joining fee, then the monthly plan, and opens signals only after both", async () => {
+    config.paymentCurrency = "USD";
+    const group = await store.createGroup(advisor.id, { name: "Both", description: "d", category: "crypto", isPrivate: false, isPaid: true, joiningFee: "20", monthlyFee: "50" });
+    const signal = await store.createSignal(group.id, advisor.id, { title: "S", content: "c", postType: "signal", signalType: "buy", tags: [] });
+    const due = async () => (await request(app).get("/api/groups/browse").set(auth(investor)).expect(200)).body.groups.find((g) => g.id === group.id).paymentDue;
+    const pay = (itemType) => request(app).post("/api/payments/checkout").set(auth(investor)).send({ itemType, itemId: group.id }).expect(201);
+    const read = () => request(app).get(`/api/signals/${signal.id}/comments`).set(auth(investor));
+
+    expect(await due()).toBe("group_join");
+    await pay("group_join");
+    expect(await due()).toBe("group_monthly");
+    await read().expect(404);
+    await pay("group_monthly");
+    expect(await due()).toBeNull();
+    await read().expect(200);
   });
 });
 

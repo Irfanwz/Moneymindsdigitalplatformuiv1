@@ -134,7 +134,10 @@ export function processVerificationQueue(store) {
   if(verificationWorkers.has(store)) return verificationWorkers.get(store);
   const worker=(async()=>{
     if(!configuredProviders(await getAiConfig()).length || !config.tavilyApiKey) return;
-    await expireStaleRuns(store);
+    // Verification runs put back in the queue are picked up by this loop; other agents start at once.
+    await expireStaleRuns(store,{restart:run=>{
+      if(run.agentKey!=="verification") keepAlive(executeTrackedRun(store,run,progress=>performAgentWork(store,run,progress)));
+    }});
     do {
       const [run]=await store.listAgentRuns({agentKey:"verification",status:"queued",limit:1,oldestFirst:true});
       if(!run) return;

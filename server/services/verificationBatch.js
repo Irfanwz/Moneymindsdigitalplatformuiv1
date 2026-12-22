@@ -19,7 +19,8 @@ export async function verificationOverview(store,mode="missing") {
   ]);
   const reportMap=new Map(reports.map(r=>[r.userId,r]));
   const activeMap=new Map([...queued,...running].map(r=>[r.userId,r]));
-  const rows=users.filter(u=>!u.isAdmin).map(u=>{
+  // Deleted accounts keep an anonymous record for kept payments; there is nobody left to check (UAT NEW-05).
+  const rows=users.filter(u=>!u.isAdmin && !u.deletedAt).map(u=>{
     const report=reportMap.get(u.id),run=activeMap.get(u.id);
     return {
       userId:u.id,name:u.fullName,accountStatus:u.status,

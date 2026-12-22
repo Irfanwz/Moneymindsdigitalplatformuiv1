@@ -317,6 +317,8 @@ export interface BrowseGroup {
   memberCount: number;
   signalCount: number;
   isJoined: boolean;
+  /** The next fee this user still owes for the group, or null when nothing is due. */
+  paymentDue?: "group_join" | "group_monthly" | null;
   createdAt: string;
 }
 

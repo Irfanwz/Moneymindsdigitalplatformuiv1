@@ -14,17 +14,29 @@ export function createPublicRouter(store) {
         return res.json(marketCache.data);
       }
 
-      const [priceRes, chartRes] = await Promise.all([
-        fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true"),
-        fetch("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1"),
-      ]);
-
-      if (!priceRes.ok || !chartRes.ok) {
-        return res.status(502).json({ message: "Failed to fetch market data." });
+      // When the price provider is down or slow, show the last prices we had, or say it is unavailable.
+      // An unreachable provider used to surface as a server error (HTTP 500) on every page view.
+      const unavailable = () => marketCache.data
+        ? res.json({ ...marketCache.data, source: "cached" })
+        : res.status(502).json({ message: "Market data is unavailable right now." });
+      let priceRes, chartRes;
+      try {
+        [priceRes, chartRes] = await Promise.all([
+          fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true", { signal: AbortSignal.timeout(8000) }),
+          fetch("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1", { signal: AbortSignal.timeout(8000) }),
+        ]);
+      } catch {
+        return unavailable();
       }
 
-      const prices = await priceRes.json();
-      const chart = await chartRes.json();
+      if (!priceRes.ok || !chartRes.ok) return unavailable();
+
+      let prices, chart;
+      try {
+        [prices, chart] = await Promise.all([priceRes.json(), chartRes.json()]);
+      } catch {
+        return unavailable();
+      }
 
       const chartData = (chart.prices || [])
         .filter((_, i) => i % 3 === 0)

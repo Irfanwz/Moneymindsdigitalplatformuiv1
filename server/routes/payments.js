@@ -28,6 +28,8 @@ export function createPaymentsRouter(store) {
     if (!group) throw err("Group not found.", 404);
     if (!await canSelfJoinGroup(store, user, group)) throw err("This private group requires an invitation.", 403);
     if (!group.isPaid) throw err("This group is free.", 400);
+    if (itemType === "group_join" && !(parseFloat(group.joiningFee || "0") > 0) && parseFloat(group.monthlyFee || "0") > 0)
+      throw err("This group has no joining fee. It is billed monthly: choose the monthly plan (group_monthly).", 400);
     return parseFloat(itemType === "group_join" ? group.joiningFee || "0" : group.monthlyFee || "0");
   }
 

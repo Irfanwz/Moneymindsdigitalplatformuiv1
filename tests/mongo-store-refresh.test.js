@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A small in-memory stand-in for the MongoDB driver. Reads take a snapshot when they start and can be
 // held back, which is how a slow network read from Atlas behaves.
-const fake = vi.hoisted(() => ({ collections: new Map(), gate: null, gateCollection: "agent_runs" }));
+const fake = vi.hoisted(() => ({ collections: new Map(), gate: null, gateCollection: "agent_runs", written: [] }));
 
 vi.mock("mongodb", () => {
   const docsOf = (name) => {
@@ -39,13 +39,16 @@ vi.mock("mongodb", () => {
       const docs = docsOf(this.name);
       const field = filter._docKey ? "_docKey" : filter.key ? "key" : null;
       if (!field) { docs.length = 0; return; }
-      const keep = new Set(filter[field].$nin);
-      for (let i = docs.length - 1; i >= 0; i--) if (!keep.has(docs[i][field])) docs.splice(i, 1);
+      const doomed = filter[field].$in
+        ? (d) => filter[field].$in.includes(d[field])
+        : (d) => !filter[field].$nin.includes(d[field]);
+      for (let i = docs.length - 1; i >= 0; i--) if (doomed(docs[i])) docs.splice(i, 1);
     }
     async bulkWrite(ops) {
       const docs = docsOf(this.name);
       for (const { replaceOne } of ops) {
         const field = "_docKey" in replaceOne.filter ? "_docKey" : "key";
+        fake.written.push(`${this.name}:${replaceOne.filter[field]}`);
         upsert(docs, field, replaceOne.filter[field], replaceOne.replacement);
       }
     }
@@ -76,6 +79,7 @@ let store;
 beforeEach(() => {
   fake.collections = new Map();
   fake.gate = null;
+  fake.written = [];
   // Only the clock is faked, so timers and promises still run normally.
   vi.useFakeTimers({ toFake: ["Date"] });
   store = createMongoStore({ mongoUri: "mongodb://fake", mongoDbName: "test" });
@@ -165,5 +169,59 @@ describe("MongoDB store refresh", () => {
     gate.resolve();
     await store.whenIdle();
     fake.gate = null;
+  });
+});
+
+const newUser = (email) =>
+  store.createUserProfile({ email, fullName: "Test", passwordHash: "x", requestedRoles: ["investor"] });
+
+describe("MongoDB store saves", () => {
+  it("writes only the record that changed, not the whole collection", async () => {
+    const runs = [];
+    for (let i = 0; i < 20; i++) {
+      runs.push(await store.createAgentRun({ userId: "u1", agentKey: "verification", targetId: `t${i}` }));
+    }
+    await store.whenIdle();
+    fake.written = [];
+
+    await store.updateAgentRun(runs[7].id, { status: "running", stage: "Checking" }, "queued");
+
+    expect(fake.written).toEqual([`agent_runs:${runs[7].id}`]);
+    expect(runsInDb()).toHaveLength(20);
+    expect(runsInDb().find((r) => r.id === runs[7].id).stage).toBe("Checking");
+  });
+
+  it("deletes a removed record and leaves the others", async () => {
+    await store.setTwoFASecret("u1", "secret-1", true);
+    await store.setTwoFASecret("u2", "secret-2", true);
+    await store.whenIdle();
+    fake.written = [];
+
+    await store.removeTwoFASecret("u1");
+
+    expect(fake.collections.get("twofa_secrets").map((d) => d.userId)).toEqual(["u2"]);
+    expect(fake.written).toEqual([]);
+  });
+
+  it("replaces records stored under another key once, without duplicates", async () => {
+    // Written by a script: keyed by the user id, while the store keys profiles by their own id.
+    fake.collections.set("advisor_profiles", [
+      { id: "p1", userId: "u1", headline: "Old", _docKey: "u1" },
+      { id: "p2", userId: "u2", headline: "Kept" },
+    ]);
+    await store.listUsers({});
+    await store.whenIdle();
+
+    await newUser("c@example.com");
+    await store.whenIdle();
+
+    const docs = fake.collections.get("advisor_profiles");
+    expect(docs.map((d) => d._docKey).sort()).toEqual(["p1", "p2"]);
+    expect(docs.map((d) => d.headline).sort()).toEqual(["Kept", "Old"]);
+
+    // After that one clean-up, later saves go back to writing only what changed.
+    fake.written = [];
+    await newUser("d@example.com");
+    expect(fake.written.filter((w) => w.startsWith("advisor_profiles:"))).toEqual([]);
   });
 });

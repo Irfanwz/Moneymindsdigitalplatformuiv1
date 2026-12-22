@@ -84,6 +84,12 @@ export function createMemoryStore(shared = {}) {
   const messages = shared.messages ?? [];
   const sessions = shared.sessions ?? [];
 
+  const withGroupCounts = (group) => ({
+    ...group,
+    memberCount: advisorGroupMembers.filter((m) => m.groupId === group.id).length,
+    signalCount: advisorSignals.filter((s) => s.groupId === group.id).length,
+  });
+
   return {
     mode: "memory",
     async createEmailLoginOtp(userId, code, expiresAt) {
@@ -445,6 +451,8 @@ export function createMemoryStore(shared = {}) {
     },
 
     // --- Advisor Groups ---
+    // Member and signal counts are counted from the records on every read. Stored counters drifted
+    // from the real records (UAT LIVE-03), for example after data was imported.
 
     async createGroup(advisorId, groupInput) {
       const timestamp = now();
@@ -458,21 +466,21 @@ export function createMemoryStore(shared = {}) {
         updatedAt: timestamp,
       };
       advisorGroups.push(group);
-      return { ...group };
+      return withGroupCounts(group);
     },
 
     async listGroupsByAdvisor(advisorId) {
       return advisorGroups
         .filter((g) => g.advisorId === advisorId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((g) => ({ ...g }));
+        .map(withGroupCounts);
     },
 
     async listPublicGroups() {
       return advisorGroups
         .filter((g) => !g.isPrivate)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((g) => ({ ...g }));
+        .map(withGroupCounts);
     },
 
     async listUserMemberships(userId) {
@@ -483,14 +491,14 @@ export function createMemoryStore(shared = {}) {
 
     async findGroupById(groupId) {
       const group = advisorGroups.find((g) => g.id === groupId);
-      return group ? { ...group } : null;
+      return group ? withGroupCounts(group) : null;
     },
 
     async updateGroup(groupId, groupInput) {
       const group = advisorGroups.find((g) => g.id === groupId);
       if (!group) return null;
       Object.assign(group, { ...groupInput, updatedAt: now() });
-      return { ...group };
+      return withGroupCounts(group);
     },
 
     async deleteGroup(groupId) {

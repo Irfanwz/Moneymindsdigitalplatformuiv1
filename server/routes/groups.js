@@ -25,9 +25,17 @@ export function createGroupsRouter(store) {
       const groups = all.filter((g) => showDemo || !isDemoUser(owners.get(g.advisorId)));
       const memberships = await store.listUserMemberships(req.auth.userId);
       const joinedGroupIds = new Set(memberships.map((m) => m.groupId));
+      // The next fee this viewer still owes, if any: a group can charge a joining fee AND a monthly
+      // fee, and its signals stay closed until both are paid (see canReadGroupContent).
+      const paymentDue = async (g) => {
+        if (!g.isPaid || g.advisorId === req.auth.userId) return null;
+        if (Number(g.joiningFee) > 0 && !await store.hasActivePayment(req.auth.userId, "group_join", g.id)) return "group_join";
+        if (Number(g.monthlyFee) > 0 && !await store.hasActivePayment(req.auth.userId, "group_monthly", g.id)) return "group_monthly";
+        return null;
+      };
       const enriched = await Promise.all(groups.map(async (g) => {
         const advisor = owners.get(g.advisorId);
-        return { ...g, advisorName: advisor?.fullName || "Unknown", isJoined: joinedGroupIds.has(g.id) };
+        return { ...g, advisorName: advisor?.fullName || "Unknown", isJoined: joinedGroupIds.has(g.id), paymentDue: await paymentDue(g) };
       }));
       const { data, pagination } = paginate(enriched, req.query);
       res.json({ groups: data, ...(pagination && { pagination }) });

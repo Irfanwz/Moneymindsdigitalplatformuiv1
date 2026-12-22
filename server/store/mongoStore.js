@@ -168,7 +168,12 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
   let loadPromise = null;
   let lastLoadedAt = 0;
   let writeChain = Promise.resolve();
-  const lastSnapshots = new Map();
+  // What MongoDB holds, as last saved or loaded: per collection, record key -> JSON of the record.
+  // A save compares memory with this and writes only the records that changed. Saving whole
+  // collections made each save take seconds once agent runs piled up (UAT LIVE-08).
+  const docSnapshots = new Map();
+  const fullSyncNeeded = new Set();
+  let settingsSnapshot = null;
   // Counts store writes (start and finish). If it moves while we read from MongoDB, the data we
   // read may already be out of date, so it must not replace the in-memory state.
   let writeEpoch = 0;
@@ -181,7 +186,7 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     const arrayDocs = await Promise.all(
       ARRAY_COLLECTIONS.map(async ([stateKey, colName]) => [
         stateKey,
-        await db.collection(colName).find({}, { projection: { _id: 0, _docKey: 0 } }).toArray(),
+        await db.collection(colName).find({}, { projection: { _id: 0 } }).toArray(),
       ]),
     );
     const mapDocs = await Promise.all(
@@ -202,21 +207,32 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     }
 
     for (const [stateKey, docs] of arrayDocs) {
-      shared[stateKey].splice(0, shared[stateKey].length, ...docs);
-      lastSnapshots.set(stateKey, JSON.stringify(shared[stateKey]));
+      const storedKeys = docs.map((d) => d._docKey);
+      const items = docs.map(({ _docKey, ...item }) => item);
+      shared[stateKey].splice(0, shared[stateKey].length, ...items);
+      const snapshot = arraySnapshot(stateKey);
+      docSnapshots.set(stateKey, snapshot);
+      // Records written by scripts or older code may carry a different key, or none. Rewrite the
+      // whole collection once on the next save so those records are replaced, not duplicated.
+      const mismatched = items.some((item, i) => keyForItem(item, i) !== storedKeys[i]);
+      if (mismatched) fullSyncNeeded.add(stateKey);
+      else fullSyncNeeded.delete(stateKey);
     }
     for (const [stateKey, docs] of mapDocs) {
       shared[stateKey].clear();
       for (const d of docs) {
         if (d.key !== undefined) shared[stateKey].set(d.key, d.value);
       }
-      lastSnapshots.set(stateKey, JSON.stringify([...shared[stateKey].entries()]));
+      const snapshot = mapSnapshot(stateKey);
+      docSnapshots.set(stateKey, snapshot);
+      if (docs.some((d) => d.key === undefined)) fullSyncNeeded.add(stateKey);
+      else fullSyncNeeded.delete(stateKey);
     }
     if (settingsDoc) {
       Object.keys(shared.adminSettings).forEach((k) => delete shared.adminSettings[k]);
       Object.assign(shared.adminSettings, settingsDoc);
     }
-    lastSnapshots.set("adminSettings", JSON.stringify(shared.adminSettings));
+    settingsSnapshot = JSON.stringify(shared.adminSettings);
     lastLoadedAt = Date.now();
   }
 
@@ -276,12 +292,56 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     return refreshPromise;
   }
 
+  function arraySnapshot(stateKey) {
+    const snapshot = new Map();
+    shared[stateKey].forEach((item, i) => snapshot.set(keyForItem(item, i), JSON.stringify(item)));
+    return snapshot;
+  }
+
+  function mapSnapshot(stateKey) {
+    const snapshot = new Map();
+    for (const [k, value] of shared[stateKey]) snapshot.set(String(k), JSON.stringify(value));
+    return snapshot;
+  }
+
+  function sameSnapshot(a, b) {
+    if (!a || a.size !== b.size) return false;
+    for (const [k, json] of b) if (a.get(k) !== json) return false;
+    return true;
+  }
+
   function isDirty() {
     return (
-      ARRAY_COLLECTIONS.some(([k]) => lastSnapshots.get(k) !== JSON.stringify(shared[k])) ||
-      MAP_COLLECTIONS.some(([k]) => lastSnapshots.get(k) !== JSON.stringify([...shared[k].entries()])) ||
-      lastSnapshots.get("adminSettings") !== JSON.stringify(shared.adminSettings)
+      fullSyncNeeded.size > 0 ||
+      ARRAY_COLLECTIONS.some(([k]) => !sameSnapshot(docSnapshots.get(k), arraySnapshot(k))) ||
+      MAP_COLLECTIONS.some(([k]) => !sameSnapshot(docSnapshots.get(k), mapSnapshot(k))) ||
+      settingsSnapshot !== JSON.stringify(shared.adminSettings)
     );
+  }
+
+  // Writes the records of one collection that differ from what MongoDB holds, and deletes the ones
+  // that are gone. `docFor(key)` builds the stored document. Everything up to the first await runs
+  // at once, so the records copied into the write are the ones the snapshot describes.
+  async function syncCollection(stateKey, colName, current, { keyField, docFor }) {
+    const previous = docSnapshots.get(stateKey) || new Map();
+    const full = fullSyncNeeded.has(stateKey);
+    if (!full && sameSnapshot(previous, current)) return;
+    const col = db.collection(colName);
+    const bulk = [];
+    for (const [k, json] of current) {
+      if (!full && previous.get(k) === json) continue;
+      bulk.push({ replaceOne: { filter: { [keyField]: k }, replacement: docFor(k), upsert: true } });
+    }
+    if (bulk.length) await col.bulkWrite(bulk, { ordered: false });
+    if (full) {
+      // Also removes records stored without a key or under a key memory no longer uses.
+      await col.deleteMany({ [keyField]: { $nin: [...current.keys()] } });
+    } else {
+      const removed = [...previous.keys()].filter((k) => !current.has(k));
+      if (removed.length) await col.deleteMany({ [keyField]: { $in: removed } });
+    }
+    docSnapshots.set(stateKey, current);
+    fullSyncNeeded.delete(stateKey);
   }
 
   async function syncDirtyCollections() {
@@ -289,67 +349,37 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     const ops = [];
 
     for (const [stateKey, colName] of ARRAY_COLLECTIONS) {
-      const currentJson = JSON.stringify(shared[stateKey]);
-      if (lastSnapshots.get(stateKey) === currentJson) continue;
-      const items = shared[stateKey];
+      const byKey = new Map();
+      shared[stateKey].forEach((item, i) => byKey.set(keyForItem(item, i), item));
+      const current = new Map([...byKey].map(([k, item]) => [k, JSON.stringify(item)]));
       ops.push(
-        (async () => {
-          const col = db.collection(colName);
-          if (items.length === 0) {
-            await col.deleteMany({});
-            return;
-          }
-          const keys = [];
-          const bulk = items.map((item, idx) => {
-            const k = keyForItem(item, idx);
-            keys.push(k);
-            return {
-              replaceOne: {
-                filter: { _docKey: k },
-                replacement: { ...item, _docKey: k },
-                upsert: true,
-              },
-            };
-          });
-          await col.bulkWrite(bulk, { ordered: false });
-          await col.deleteMany({ _docKey: { $nin: keys } });
-        })().then(() => lastSnapshots.set(stateKey, currentJson)),
+        syncCollection(stateKey, colName, current, {
+          keyField: "_docKey",
+          docFor: (k) => ({ ...structuredClone(byKey.get(k)), _docKey: k }),
+        }),
       );
     }
 
     for (const [stateKey, colName] of MAP_COLLECTIONS) {
-      const entries = [...shared[stateKey].entries()];
-      const currentJson = JSON.stringify(entries);
-      if (lastSnapshots.get(stateKey) === currentJson) continue;
+      const byKey = new Map();
+      for (const [k, value] of shared[stateKey]) byKey.set(String(k), value);
+      const current = new Map([...byKey].map(([k, value]) => [k, JSON.stringify(value)]));
       ops.push(
-        (async () => {
-          const col = db.collection(colName);
-          if (entries.length === 0) {
-            await col.deleteMany({});
-            return;
-          }
-          const keys = entries.map(([k]) => String(k));
-          const bulk = entries.map(([k, value]) => ({
-            replaceOne: {
-              filter: { key: k },
-              replacement: { key: k, value },
-              upsert: true,
-            },
-          }));
-          await col.bulkWrite(bulk, { ordered: false });
-          await col.deleteMany({ key: { $nin: keys } });
-        })().then(() => lastSnapshots.set(stateKey, currentJson)),
+        syncCollection(stateKey, colName, current, {
+          keyField: "key",
+          docFor: (k) => ({ key: k, value: structuredClone(byKey.get(k)) }),
+        }),
       );
     }
 
     const settingsJson = JSON.stringify(shared.adminSettings);
-    if (lastSnapshots.get("adminSettings") !== settingsJson) {
+    if (settingsSnapshot !== settingsJson) {
       ops.push(
         db.collection("admin_settings").replaceOne(
           { _docKey: "singleton" },
-          { ...shared.adminSettings, _docKey: "singleton" },
+          { ...JSON.parse(settingsJson), _docKey: "singleton" },
           { upsert: true },
-        ).then(() => lastSnapshots.set("adminSettings", settingsJson)),
+        ).then(() => { settingsSnapshot = settingsJson; }),
       );
     }
 

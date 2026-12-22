@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Header } from "@/app/components/Header";
 import { Card } from "@/app/components/ui/card";
 import { Button } from "@/app/components/ui/button";
@@ -53,7 +53,19 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
   const [joiningGroupId, setJoiningGroupId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 9;
-  const [checkoutGroup, setCheckoutGroup] = useState<BrowseGroup | null>(null);
+  type GroupPayment = "group_join" | "group_monthly";
+  const [checkout, setCheckout] = useState<{ group: BrowseGroup; itemType: GroupPayment } | null>(null);
+  // Set when a paid joining fee moves straight on to the monthly plan, so the dialog's own close is ignored.
+  const advancingToMonthly = useRef(false);
+  const feeOf = (group: BrowseGroup, itemType: GroupPayment) =>
+    parseFloat((itemType === "group_join" ? group.joiningFee : group.monthlyFee) || "0");
+  // Older servers do not send paymentDue: start with the joining fee when there is one.
+  const firstPayment = (group: BrowseGroup): GroupPayment | null =>
+    group.paymentDue !== undefined
+      ? group.paymentDue ?? null
+      : group.isPaid && (feeOf(group, "group_join") > 0 || feeOf(group, "group_monthly") > 0)
+        ? (feeOf(group, "group_join") > 0 ? "group_join" : "group_monthly")
+        : null;
 
   const userName = user?.fullName ?? "User";
 
@@ -77,8 +89,9 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
   const handleJoin = async (groupId: string) => {
     if (!user) return;
     const group = groups.find((g) => g.id === groupId);
-    if (group?.isPaid && (parseFloat(group.joiningFee || "0") > 0 || parseFloat(group.monthlyFee || '0') > 0)) {
-      setCheckoutGroup(group);
+    const due = group ? firstPayment(group) : null;
+    if (group && due) {
+      setCheckout({ group, itemType: due });
       return;
     }
     setJoiningGroupId(groupId);
@@ -97,14 +110,32 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
   };
 
   const handleGroupPaymentSuccess = () => {
-    if (checkoutGroup) {
-      setGroups((prev) =>
-        prev.map((g) =>
-          g.id === checkoutGroup.id ? { ...g, isJoined: true, memberCount: g.memberCount + 1 } : g
-        )
-      );
-      setCheckoutGroup(null);
+    if (!checkout) return;
+    const { group, itemType } = checkout;
+    // A group with both fees needs the monthly plan too before its signals open.
+    const monthlyNext = itemType === "group_join" && feeOf(group, "group_monthly") > 0;
+    setGroups((prev) =>
+      prev.map((g) =>
+        g.id === group.id
+          ? { ...g, isJoined: true, memberCount: g.isJoined ? g.memberCount : g.memberCount + 1, paymentDue: monthlyNext ? "group_monthly" : null }
+          : g
+      )
+    );
+    if (monthlyNext) {
+      advancingToMonthly.current = true;
+      toast.success("Joining fee paid. Next, start the monthly plan to open the group's signals.");
+      setCheckout({ group, itemType: "group_monthly" });
+    } else {
+      setCheckout(null);
     }
+  };
+
+  const closeCheckout = () => {
+    if (advancingToMonthly.current) {
+      advancingToMonthly.current = false;
+      return;
+    }
+    setCheckout(null);
   };
 
   const handleLeave = async (groupId: string) => {
@@ -298,12 +329,12 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
 
                 {group.isPaid && (
                   <div className="flex gap-3 text-xs text-muted-foreground mb-4">
-                    {group.joiningFee && (
+                    {feeOf(group, "group_join") > 0 && (
                       <span className="flex items-center gap-1">
                         <DollarSign className="h-3 w-3" />${group.joiningFee} to join
                       </span>
                     )}
-                    {group.monthlyFee && (
+                    {feeOf(group, "group_monthly") > 0 && (
                       <span className="flex items-center gap-1">
                         <DollarSign className="h-3 w-3" />${group.monthlyFee}/month
                       </span>
@@ -312,6 +343,16 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
                 )}
 
                 <div className="pt-4 border-t">
+                  {group.isJoined && group.paymentDue && (
+                    <Button
+                      className="w-full mb-2"
+                      onClick={() => setCheckout({ group, itemType: group.paymentDue! })}
+                      disabled={joiningGroupId !== null}
+                    >
+                      <DollarSign className="mr-2 h-4 w-4" />
+                      {group.paymentDue === "group_monthly" ? "Pay monthly fee to see signals" : "Pay joining fee"}
+                    </Button>
+                  )}
                   {group.isJoined ? (
                     <Button
                       variant="outline"
@@ -401,15 +442,17 @@ export function BrowseGroupsPage({ userRole }: { userRole: "startup" | "investor
         )}
       </div>
 
-      {checkoutGroup && (
+      {checkout && (
         <CheckoutDialog
-          open={!!checkoutGroup}
-          onClose={() => setCheckoutGroup(null)}
+          // A new key for each step, so the monthly step loads its own quote.
+          key={`${checkout.group.id}:${checkout.itemType}`}
+          open
+          onClose={closeCheckout}
           onSuccess={handleGroupPaymentSuccess}
-          itemType={parseFloat(checkoutGroup.joiningFee || '0')>0?'group_join':'group_monthly'}
-          itemId={checkoutGroup.id}
-          itemName={checkoutGroup.name}
-          amount={parseFloat(checkoutGroup.joiningFee || "0") || parseFloat(checkoutGroup.monthlyFee || '0')}
+          itemType={checkout.itemType}
+          itemId={checkout.group.id}
+          itemName={checkout.itemType === "group_monthly" && feeOf(checkout.group, "group_join") > 0 ? `${checkout.group.name} (monthly plan)` : checkout.group.name}
+          amount={feeOf(checkout.group, checkout.itemType)}
         />
       )}
     </div>

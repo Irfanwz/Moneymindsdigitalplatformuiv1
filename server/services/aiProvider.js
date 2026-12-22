@@ -69,5 +69,6 @@ export async function generateJSON(system,prompt,{maxTokens=1800,maxCompletionTo
   // Native fetch timeouts are DOMExceptions with a numeric code, not HTTP errors.
   // Preserve them so the run reports a timeout instead of an invalid response.
   if(lastError?.status || lastError?.name === "TimeoutError") throw lastError;
-  throw new Error("The AI provider returned an invalid or incomplete response. Please retry.");
+  // Usually passes on a later try, so agent runs retry it (retryable).
+  throw Object.assign(new Error("The AI provider returned an invalid or incomplete response. Please retry."),{retryable:true});
 }
