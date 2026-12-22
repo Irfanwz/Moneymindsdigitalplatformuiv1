@@ -99,7 +99,7 @@ export function createAuthRouter(store) {
       const email = trimText(req.body?.email).toLowerCase();
       const password = trimText(req.body?.password);
       const phone = trimText(req.body?.phone);
-      const location = `${req.body.city}, ${req.body.country}`;
+      const location = [req.body.city, req.body.province, req.body.country].filter(Boolean).join(", ");
       const bio = req.body.profiles.advisor?.bio || req.body.profiles.investor?.investmentThesis || req.body.profiles.startup?.joiningPurpose || "";
       const requestedRoles = normalizeRoles(req.body?.requestedRoles);
 
@@ -117,7 +117,7 @@ export function createAuthRouter(store) {
       let user;
       try {
         user = await store.createProfileApplication({ id, fullName, email, passwordHash, phone, location, bio, requestedRoles }, profiles, {
-          version: 1, city: req.body.city, country: req.body.country, profiles: req.body.profiles, documents,
+          version: 1, city: req.body.city, province: req.body.province || "", country: req.body.country, profiles: req.body.profiles, documents,
           consent: { termsAccepted: true, privacyAccepted: true, version: config.termsVersion, acceptedAt: new Date().toISOString() },
         });
         // Immutable record of the consent (who, what version, when).

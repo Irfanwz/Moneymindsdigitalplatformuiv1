@@ -42,6 +42,7 @@ export const commonRegistrationFields = [
     placeholder: "+1 416 555 0123",
   }),
   field("city", "City", true, "text", { autoComplete: "address-level2" }),
+  field("province", "Province / state", false, "text", { autoComplete: "address-level1", placeholder: "e.g. Ontario" }),
   field("country", "Country", true, "select", { options: COUNTRIES, autoComplete: "country-name" }),
 ];
 export const registrationSections = {

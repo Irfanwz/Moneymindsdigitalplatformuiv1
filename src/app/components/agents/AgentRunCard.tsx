@@ -35,11 +35,13 @@ import { agentName, type AgentRun } from "@/app/lib/agents";
 import { DueDiligenceReport } from "./DueDiligenceReport";
 import { AgentTokenUsage } from "./AgentTokenUsage";
 import { ProfileLinkChecks } from "./ProfileLinkChecks";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 export function AgentResult({ result }: { result: Record<string, any> }) {
   const summary = result.summary || result.executiveSummary || result.aiReasoning;
   return (
     <div className="space-y-4 text-sm">
+      <AiDisclaimer />
       {summary && (
         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
           {summary}

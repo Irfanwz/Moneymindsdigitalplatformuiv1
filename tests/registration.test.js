@@ -149,8 +149,24 @@ afterEach(() => {
 });
 
 describe("Role-specific registration", () => {
+  it("keeps new profiles private, with connection requests off, unless the applicant opts in (F-PRO-07)", async () => {
+    const data = payload({ startup: startup(), advisor: advisor(), investor: investor() });
+    const result = await request(app).post("/api/auth/register-profile").set("X-Forwarded-For", testIp).send(data).expect(201);
+    const id = result.body.user.id;
+    await store.updateApproval(id, { status: "approved", approvedRoles: ["startup", "advisor", "investor"] });
+    expect(await store.searchStartups()).toHaveLength(0);
+    expect(await store.searchAdvisors()).toHaveLength(0);
+    expect((await store.findAdvisorProfileByUserId(id))).toMatchObject({ isPublic: false, allowConnectionRequests: false });
+    expect((await store.findInvestorProfileByUserId(id))).toMatchObject({ allowConnectionRequests: false, showInvestmentPreferences: false });
+    // Nobody can send them a connection request until they allow it.
+    const other = await store.createUserProfile({ fullName: "Other", email: "other-person@example.test", passwordHash: "x", requestedRoles: ["investor"] });
+    await store.updateApproval(other.id, { status: "approved", approvedRoles: ["investor"] });
+    const refused = await request(app).post("/api/connections").set("Authorization", `Bearer ${createToken(await store.findUserById(other.id))}`).send({ toUserId: id }).expect(403);
+    expect(refused.body.message).toMatch(/not accepting connection requests/);
+  });
+
   it("keeps pending and unapproved role profiles out of discovery and public views", async () => {
-    const data = payload({ startup: startup(), advisor: advisor() });
+    const data = { ...payload({ startup: startup(), advisor: advisor() }), privacy: { listPublicly: true, allowConnectionRequests: true } };
     const result = await request(app).post("/api/auth/register-profile").set("X-Forwarded-For", testIp).send(data).expect(201);
     const id = result.body.user.id;
     const admin = await store.ensureAdminAccount({ fullName: "Reviewer", email: "reviewer@example.test", passwordHash: "unused" });
@@ -270,6 +286,7 @@ describe("Role-specific registration", () => {
       investor: investor(),
       advisor: qualifiedAdvisor(),
     });
+    data.privacy = { listPublicly: true, allowConnectionRequests: true };
     data.attachments = registrationDocumentSlots(data.profiles)
       .filter((d) => d.required)
       .map(({ key }) => ({ key }));

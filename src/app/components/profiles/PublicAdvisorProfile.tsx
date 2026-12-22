@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { getAdvisorPublicProfile } from "@/app/lib/api";
+import { BookSessionDialog } from "@/app/components/shared/BookSessionDialog";
 import type { AdvisorProfile } from "@/app/types/advisor-profile";
 
 export function PublicAdvisorProfile() {
@@ -31,6 +32,7 @@ export function PublicAdvisorProfile() {
   const [profile, setProfile] = useState<AdvisorProfile | null>(null);
   const [advisorName, setAdvisorName] = useState("");
   const [loading, setLoading] = useState(true);
+  const [booking, setBooking] = useState(false);
 
   useEffect(() => {
     if (!session?.user || !userId) return;
@@ -109,6 +111,9 @@ export function PublicAdvisorProfile() {
                     {profile.isVerified && <VerifiedBadge verifiedAt={profile.verifiedAt} />}
                   </div>
                   <p className="text-muted-foreground mb-2">{profile.title}</p>
+                  {user && !user.isAdmin && user.id !== userId && (
+                    <Button size="sm" className="mb-3" onClick={() => setBooking(true)}>Book a session</Button>
+                  )}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                     {profile.specialization && (
                       <Badge variant="outline">{profile.specialization}</Badge>
@@ -269,6 +274,9 @@ export function PublicAdvisorProfile() {
         </div>
       </div>
       <InstitutionalFooter />
+      {userId && (
+        <BookSessionDialog open={booking} onClose={() => setBooking(false)} advisorId={userId} advisorName={advisorName} />
+      )}
     </div>
   );
 }

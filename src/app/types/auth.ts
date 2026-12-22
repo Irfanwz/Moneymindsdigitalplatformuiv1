@@ -38,10 +38,12 @@ export interface ProfileApplicationPayload {
   password: string;
   phone: string;
   city: string;
+  province?: string;
   country: string;
   requestedRoles: AppRole[];
   profiles: Partial<Record<AppRole, Record<string, any>>>;
   attachments: { key: string }[];
   acceptedTerms: boolean;
+  privacy?: { listPublicly: boolean; allowConnectionRequests: boolean };
   files?: File[];
 }

@@ -3,7 +3,7 @@ import { Router } from "express";
 import { createAuthenticate, requirePermission } from "../middleware/auth.js";
 
 // Estimates only. Exact model matches are required; unknown pricing stays unknown.
-const MODEL_RATES = {
+const BUILT_IN_RATES = {
   "openai/gpt-oss-20b":        { input: 0.00000010, output: 0.00000030 },
   "llama-3.3-70b-versatile":   { input: 0.00000059, output: 0.00000079 },
   "llama-3.1-8b-instant":      { input: 0.00000005, output: 0.00000008 },
@@ -17,15 +17,30 @@ const MODEL_RATES = {
   "gpt-4o":                    { input: 0.00000250, output: 0.00001000 },
 };
 
+// Prices for other models (for example Gemini) can be set without a code
+// change: AI_MODEL_RATES='{"model-id":{"input":0.0000001,"output":0.0000004}}'
+// in USD per token. Invalid entries are ignored.
+function ratesFromEnv() {
+  try {
+    const parsed = JSON.parse(process.env.AI_MODEL_RATES || "{}");
+    return Object.fromEntries(Object.entries(parsed).filter(([, r]) =>
+      r && Number.isFinite(r.input) && Number.isFinite(r.output) && r.input >= 0 && r.output >= 0));
+  } catch { return {}; }
+}
+const modelRates = () => ({ ...BUILT_IN_RATES, ...ratesFromEnv() });
+
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const count = value => isCount(value) ? value : 0;
-const emptyTotals = () => ({ input: 0, output: 0, total: 0, cost: 0, runs: 0 });
+// cost stays null when any usage is unpriced (never guessed); pricedCost sums
+// what is known and unpricedTokens says how much usage it leaves out (NEW-09).
+const emptyTotals = () => ({ input: 0, output: 0, total: 0, cost: 0, pricedCost: 0, unpricedTokens: 0, runs: 0 });
 
 function estimateCost(usage) {
   if (!usage || usage.status === "not_used") return 0;
   if (!isCount(usage.inputTokens) || !isCount(usage.outputTokens)) return null;
   if (usage.inputTokens === 0 && usage.outputTokens === 0 && count(usage.totalTokens) === 0) return 0;
-  const rate = Object.hasOwn(MODEL_RATES, usage.model) ? MODEL_RATES[usage.model] : null;
+  const rates = modelRates();
+  const rate = Object.hasOwn(rates, usage.model) ? rates[usage.model] : null;
   return rate ? usage.inputTokens * rate.input + usage.outputTokens * rate.output : null;
 }
 
@@ -52,6 +67,8 @@ function addRun(totals, entries) {
     totals.output += entry.output;
     totals.total += entry.total;
     totals.cost = totals.cost === null || entry.cost === null ? null : totals.cost + entry.cost;
+    if (entry.cost === null) totals.unpricedTokens += entry.total;
+    else totals.pricedCost += entry.cost;
   }
 }
 
@@ -82,7 +99,7 @@ export function createTokenReportRouter(store) {
         addRun(monthly, entries.filter(entry => entry.time >= month));
         addRun(today, entries.filter(entry => entry.time >= day));
       }
-      res.json({ summary: { allTime, monthly, today }, modelRates: MODEL_RATES });
+      res.json({ summary: { allTime, monthly, today }, modelRates: modelRates() });
     } catch (error) { next(error); }
   });
 

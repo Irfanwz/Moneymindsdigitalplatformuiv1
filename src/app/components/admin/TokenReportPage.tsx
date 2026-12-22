@@ -47,7 +47,7 @@ function downloadCsv(filename: string, rows: Record<string, any>[], columns: { k
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface TokenBlock { input: number; output: number; total: number; cost: number | null; runs: number; }
+interface TokenBlock { input: number; output: number; total: number; cost: number | null; pricedCost?: number; unpricedTokens?: number; runs: number; }
 interface Summary { allTime: TokenBlock; monthly: TokenBlock; today: TokenBlock; }
 interface AgentRow { agentKey: string; runs: number; input: number; output: number; total: number; cost: number | null; }
 interface UserRow  { userId: string; name: string; email: string; runs: number; input: number; output: number; total: number; cost: number | null; }
@@ -67,7 +67,10 @@ function SummaryCard({ title, block, icon: Icon }: { title: string; block: Token
         <div className="flex justify-between"><span>Input tokens</span><span>{fmt(block.input)}</span></div>
         <div className="flex justify-between"><span>Output tokens</span><span>{fmt(block.output)}</span></div>
         <div className="flex justify-between"><span>Agent runs</span><span>{fmt(block.runs)}</span></div>
-        <div className="flex justify-between font-medium text-foreground"><span>Est. cost</span><span>{fmtCost(block.cost)}</span></div>
+        <div className="flex justify-between font-medium text-foreground"><span>Est. cost</span><span data-testid="token-cost">{block.cost === null && block.pricedCost !== undefined ? `${fmtCost(block.pricedCost)}+` : fmtCost(block.cost)}</span></div>
+        {block.cost === null && (block.unpricedTokens ?? 0) > 0 && (
+          <p className="text-[11px] leading-snug">Plus {fmt(block.unpricedTokens ?? 0)} tokens on models with no price set (for example Gemini). Add their prices in AI_MODEL_RATES to include them.</p>
+        )}
       </div>
     </Card>
   );

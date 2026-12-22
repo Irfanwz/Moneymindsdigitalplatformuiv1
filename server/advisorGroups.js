@@ -75,5 +75,7 @@ export function normalizeSignalInput(input) {
     predictionResult: null,
     predictionCheckedAt: null,
     predictionExplanation: null,
+    predictionConfirmedAt: null,
+    predictionCorrectedAt: null,
   };
 }

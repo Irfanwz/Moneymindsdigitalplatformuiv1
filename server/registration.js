@@ -176,12 +176,17 @@ export const registrationSchema = z
       .max(10)
       .optional()
       .default([]),
+    // UAT F-PRO-07: new profiles are private until the applicant opts in.
+    privacy: z
+      .object({ listPublicly: z.boolean().default(false), allowConnectionRequests: z.boolean().default(false) })
+      .optional()
+      .default({ listPublicly: false, allowConnectionRequests: false }),
     // Explicit consent to the Terms of Use and Privacy Policy (time-stamped server-side).
     acceptedTerms: z.literal(true, { error: "You must accept the Terms of Use and Privacy Policy to apply." }),
   })
   .superRefine((data, ctx) => {
     for (const f of commonRegistrationFields)
-      if (!data[f.key])
+      if (f.required && !data[f.key])
         ctx.addIssue({
           code: "custom",
           path: [f.key],
@@ -225,26 +230,30 @@ const list = (value) =>
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-// The registration form has no visibility switch. Without this default the
-// profile saved private, so approved startups/advisors never appeared in
-// discovery or on their public page. Approval still gates all public views.
-const listedByDefault = (profile) => ({ isPublic: true, ...profile });
-
+// New profiles are private by default (UAT F-PRO-07). The application form asks whether to list the
+// profile publicly once approved and whether to accept connection requests; both start unticked.
+// Approval still gates every public view, and owners can change these later on their profile page.
 export function buildRegistrationProfiles(data) {
   const user = { email: data.email },
     result = {};
+  const listedByDefault = (profile) => ({
+    ...profile,
+    isPublic: data.privacy?.listPublicly === true,
+    allowConnectionRequests: data.privacy?.allowConnectionRequests === true,
+    showInvestmentPreferences: false,
+  });
   if (data.profiles.startup)
     result.startup = normalizeStartupProfileInput(
       {
         ...listedByDefault(data.profiles.startup),
-        location: `${data.city}, ${data.country}`,
+        location: [data.city, data.province, data.country].filter(Boolean).join(", "),
       },
       user,
     );
   if (data.profiles.investor)
     result.investor = normalizeInvestorProfileInput(
       {
-        ...data.profiles.investor,
+        ...listedByDefault(data.profiles.investor),
         bio: data.profiles.investor.investmentThesis,
         industries: list(data.profiles.investor.industries),
       },

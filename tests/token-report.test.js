@@ -177,3 +177,17 @@ it("reports zero cost for an agent run that made no AI request", async () => {
   addRun({ agentKey: "credibility", usage: { status: "not_used", requestCount: 0, calls: [], inputTokens: 0, outputTokens: 0, totalTokens: 0 } });
   expect((await get("summary").expect(200)).body.summary.allTime).toMatchObject({ input: 0, output: 0, total: 0, cost: 0 });
 });
+
+it("sums the priced usage and counts unpriced tokens separately (NEW-09)", async () => {
+  addRun({ usage: { calls: [call(10, { inputTokens: 1000, outputTokens: 1000, totalTokens: 2000 }), call(10, { provider: "gemini", model: "gemini-unpriced", inputTokens: 5, outputTokens: 5 })] } });
+  const all = (await get("summary").expect(200)).body.summary.allTime;
+  expect(all.cost).toBeNull();
+  expect(all.pricedCost).toBeCloseTo(1000 * 0.0000001 + 1000 * 0.0000003, 12);
+  expect(all.unpricedTokens).toBe(10);
+  process.env.AI_MODEL_RATES = JSON.stringify({ "gemini-unpriced": { input: 0.000001, output: 0.000002 } });
+  try {
+    const priced = (await get("summary").expect(200)).body.summary.allTime;
+    expect(priced.cost).toBeCloseTo(0.0004 + 5 * 0.000001 + 5 * 0.000002, 12);
+    expect(priced.unpricedTokens).toBe(0);
+  } finally { delete process.env.AI_MODEL_RATES; }
+});

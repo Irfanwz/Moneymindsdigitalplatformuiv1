@@ -162,7 +162,7 @@ export async function collectDueDiligenceContext(store, userId) {
   for (const definition of commonRegistrationFields.filter(
     (f) => f.key !== "password",
   )) {
-    const value = ["city", "country"].includes(definition.key)
+    const value = ["city", "province", "country"].includes(definition.key)
       ? application?.[definition.key]
       : user[definition.key];
     add(

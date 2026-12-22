@@ -93,202 +93,6 @@ function getAdvisorLocationDetails(location?: string) {
   return { flag: "🌐", from: country, based: location };
 }
 
-// --- Sample Curated Data for Public Showcase ---
-
-const DEFAULT_ADVISORY_MEMBERS = [
-  { id: "mem-1", name: "Jordan Lee", company: "GreenGrid Energy", role: "CEO & Co-Founder", avatarUrl: null },
-  { id: "mem-2", name: "Priya Sharma", company: "PayStack AI", role: "CTO & Co-Founder", avatarUrl: null },
-  { id: "mem-3", name: "Sam Rivera", company: "GreenGrid Energy", role: "VP Engineering", avatarUrl: null },
-  { id: "mem-4", name: "Marcus Johnson", company: "PayStack AI", role: "Head of Growth", avatarUrl: null },
-  { id: "mem-5", name: "Amina Belkacem", company: "Atlas Ventures", role: "Principal Director", avatarUrl: null },
-  { id: "mem-6", name: "Julian Thorne", company: "BlueHarbor VC", role: "General Partner", avatarUrl: null },
-];
-
-const FEATURED_ADVISORS = [
-  {
-    id: "adv-1",
-    name: "Dr. Marcus Vance, CFA",
-    title: "Senior Macro & Fintech Strategist",
-    location: "London, UK",
-    avatar: null,
-    avatarUrl: null,
-    experience: "14+ Years",
-    specialization: ["Cap Table Structuring", "Seed-to-Series A", "Fintech Risk"],
-    verified: true,
-    realSubscribers: "1,840",
-    realCredibility: "96/100",
-    winRate: "78%",
-    bio: "Ex-Barclays Quant director advising early-stage fintechs on governance, financial runways, and institutional positioning.",
-    membersCount: 7,
-    members: DEFAULT_ADVISORY_MEMBERS.slice(0, 5),
-  },
-  {
-    id: "adv-2",
-    name: "Elena Rostova",
-    title: "Venture Partner & CFO Advisor",
-    location: "New York, USA",
-    avatar: null,
-    avatarUrl: null,
-    experience: "11+ Years",
-    specialization: ["Valuation Modeling", "M&A Strategy", "SaaS Metrics"],
-    verified: true,
-    realSubscribers: "2,310",
-    realCredibility: "94/100",
-    winRate: "82%",
-    bio: "Guided 34 tech startups through over $120M in aggregate institutional raises across North America and Europe.",
-    membersCount: 8,
-    members: [DEFAULT_ADVISORY_MEMBERS[1], DEFAULT_ADVISORY_MEMBERS[0], DEFAULT_ADVISORY_MEMBERS[3], DEFAULT_ADVISORY_MEMBERS[4], DEFAULT_ADVISORY_MEMBERS[5]],
-  },
-  {
-    id: "adv-3",
-    name: "Tariq Al-Mansoor",
-    title: "Crypto & Algorithmic Market Specialist",
-    location: "Dubai, UAE",
-    avatar: null,
-    avatarUrl: null,
-    experience: "9+ Years",
-    specialization: ["Digital Asset Risk", "Treasury Management", "DeFi Compliance"],
-    verified: true,
-    realSubscribers: "980",
-    realCredibility: "91/100",
-    winRate: "74%",
-    bio: "Registered digital assets advisor specializing in Web3 treasury security and audited predictive market signals.",
-    membersCount: 6,
-    members: [DEFAULT_ADVISORY_MEMBERS[2], DEFAULT_ADVISORY_MEMBERS[4], DEFAULT_ADVISORY_MEMBERS[1], DEFAULT_ADVISORY_MEMBERS[5], DEFAULT_ADVISORY_MEMBERS[0]],
-  },
-];
-
-const FEATURED_STARTUPS = [
-  {
-    id: "st-1",
-    num: "01",
-    name: "PayStack AI",
-    badge: "FinTech & Payments",
-    stage: "Seed Round ($3.2M)",
-    tagline: "AI payment infrastructure reducing fraud by 87% across high-volume merchants.",
-    metrics: "$2.1B APV • 340+ Merchants",
-    location: "New York, USA",
-    seeking: "Advisory for $12M Series A & EU Expansion",
-    colorClass: "c1",
-    colorHex: "#06b6d4",
-    sparkline: "M0,28 L15,22 L30,25 L45,18 L60,20 L75,12 L90,8 L105,4 L120,2",
-  },
-  {
-    id: "st-2",
-    num: "02",
-    name: "GreenGrid Energy",
-    badge: "CleanTech & IoT",
-    stage: "Pre-Seed ($750K)",
-    tagline: "Commercial building IoT optimization cutting energy waste by 35% in real time.",
-    metrics: "$420k ARR • 135% Net Retention",
-    location: "Austin, TX",
-    seeking: "Advisory for $3M Seed & 3-City Expansion",
-    colorClass: "c2",
-    colorHex: "#10b981",
-    sparkline: "M0,30 L15,27 L30,22 L45,24 L60,16 L75,18 L90,10 L105,6 L120,3",
-  },
-  {
-    id: "st-3",
-    num: "03",
-    name: "EduSphere AI",
-    badge: "EdTech & Workforce",
-    stage: "Seed Round ($1.8M)",
-    tagline: "Adaptive AI skill-mapping and curriculum infrastructure for enterprise & universities.",
-    metrics: "140+ Universities • $92k MRR",
-    location: "London, UK",
-    seeking: "Advisory for UK Accreditation & Series A",
-    colorClass: "c3",
-    colorHex: "#3b82f6",
-    sparkline: "M0,26 L15,24 L30,26 L45,19 L60,15 L75,12 L90,9 L105,7 L120,2",
-  },
-  {
-    id: "st-4",
-    num: "04",
-    name: "DataSync AI",
-    badge: "AI & Machine Learning",
-    stage: "Series A ($5.5M)",
-    tagline: "Low-latency market pipeline & predictive risk modeling for quantitative funds.",
-    metrics: "45 Quants • $1.8M ARR",
-    location: "San Francisco, USA",
-    seeking: "Advisory for Series A Lead & Risk Modeling",
-    colorClass: "c4",
-    colorHex: "#14b8a6",
-    sparkline: "M0,32 L15,26 L30,22 L45,18 L60,16 L75,11 L90,8 L105,5 L120,1",
-  },
-  {
-    id: "st-5",
-    num: "05",
-    name: "BlockSec Protocol",
-    badge: "Web3 & Blockchain",
-    stage: "Seed Round ($2.5M)",
-    tagline: "Multi-sig cryptographic reserve auditing & automated liquidity risk engine.",
-    metrics: "$42M TVL Secured • Zero Exploits",
-    location: "Dubai, UAE",
-    seeking: "MiCA Compliance & Treasury Risk Advisory",
-    colorClass: "c5",
-    colorHex: "#a855f7",
-    sparkline: "M0,28 L15,25 L30,20 L45,22 L60,14 L75,10 L90,8 L105,4 L120,1",
-  },
-  {
-    id: "st-6",
-    num: "06",
-    name: "NeuroPulse Health",
-    badge: "HealthTech & Diagnostics",
-    stage: "Series A ($5.2M)",
-    tagline: "Predictive neural diagnostics for clinical neurology teams powered by edge AI.",
-    metrics: "12 Hospital Pilots • HIPAA Certified",
-    location: "Boston, USA",
-    seeking: "Advisory for FDA Diligence & Scale-up CFO",
-    colorClass: "c6",
-    colorHex: "#f59e0b",
-    sparkline: "M0,30 L15,26 L30,24 L45,19 L60,18 L75,13 L90,9 L105,5 L120,2",
-  },
-  {
-    id: "st-7",
-    num: "07",
-    name: "OmniRoute Global",
-    badge: "B2B SaaS / Global Trade",
-    stage: "Pre-Series A ($3.5M)",
-    tagline: "Global multimodal supply chain finance with integrated working capital facilities.",
-    metrics: "$6.8M GMV • +45% MoM",
-    location: "Singapore",
-    seeking: "Advisory for Trade Facilities & Cap Table",
-    colorClass: "c7",
-    colorHex: "#0ea5e9",
-    sparkline: "M0,29 L15,25 L30,23 L45,17 L60,15 L75,11 L90,7 L105,4 L120,1",
-  },
-];
-
-const BLOGS = [
-  {
-    id: "blog-1",
-    title: "How Audited AI Verification is Ending 'Hype Advisory' in Tech",
-    category: "AI & Credibility",
-    date: "November 18, 2026",
-    readTime: "5 min read",
-    snippet: "Why traditional static advisor endorsements fail, and how verifiable prediction logs restore accountability to venture markets.",
-    author: "MoneyMinds Research Team",
-  },
-  {
-    id: "blog-2",
-    title: "From Seed to Series A: Designing Your First High-Impact Advisory Board",
-    category: "Founder Strategy",
-    date: "November 12, 2026",
-    readTime: "7 min read",
-    snippet: "Equity grants, vesting cliffs, and advisory milestones: what founders must know before issuing FAST agreements in 2026.",
-    author: "Elena Rostova",
-  },
-  {
-    id: "blog-3",
-    title: "Macro Horizons: Liquidity, Fed Policy & Startup Valuations",
-    category: "Founder Finance",
-    date: "November 05, 2026",
-    readTime: "4 min read",
-    snippet: "An analysis of private equity dry powder, debt multiples, and valuation discipline for seed & growth tech founders.",
-    author: "Dr. Marcus Vance",
-  },
-];
-
 export function LandingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -643,15 +447,11 @@ export function LandingPage() {
                   <div className="flex items-center justify-between mb-3 pt-1">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-emerald-400 p-0.5">
-                        <img
-                          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                          alt="User Avatar"
-                          className="w-full h-full object-cover rounded-full"
-                        />
+                        <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-[10px] font-bold text-white">SA</div>
                       </div>
                       <div>
                         <p className="text-[10px] text-slate-400">Good Evening</p>
-                        <p className="text-xs font-bold text-white leading-tight">Marcus Vance, CFA</p>
+                        <p className="text-xs font-bold text-white leading-tight">Sample advisor</p>
                       </div>
                     </div>
                     <div className="p-1.5 rounded-lg bg-slate-800/80 text-cyan-400 border border-slate-700/60">
@@ -740,7 +540,7 @@ export function LandingPage() {
                           </div>
                           <div>
                             <p className="text-[10px] font-bold text-white">Algorithmic Risk Audit</p>
-                            <p className="text-[8px] text-slate-400">Tariq Al-Mansoor</p>
+                            <p className="text-[8px] text-slate-400">Sample advisor</p>
                           </div>
                         </div>
                         <span className="text-[9px] font-bold text-cyan-400">Verified</span>
@@ -763,6 +563,10 @@ export function LandingPage() {
               </motion.div>
 
             </div>
+            {/* UAT LIVE-06: the phone screens are a product illustration, not real accounts or results. */}
+            <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              Illustration of the app with sample figures. Not a real account or real results.
+            </p>
 
           </div>
         </div>
@@ -862,9 +666,6 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/70 text-cyan-700 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30">
-                +14% MoM
-              </span>
             </div>
 
             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">
@@ -953,8 +754,9 @@ export function LandingPage() {
               const loc = getAdvisorLocationDetails(advisor.location);
               const members = advisor.members && advisor.members.length > 0 
                 ? advisor.members 
-                : DEFAULT_ADVISORY_MEMBERS.slice(0, 5);
-              const totalMembers = advisor.membersCount || 7;
+                : [];
+              // Only real members: no placeholder people or counts (UAT LIVE-06).
+              const totalMembers = Number.isFinite(advisor.membersCount) ? advisor.membersCount : members.length;
               const avatarPhoto = getAdvisorAvatar(advisor);
 
               return (
@@ -1039,7 +841,7 @@ export function LandingPage() {
                       <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-tight">
-                            Your Advisory Members so far ({totalMembers})
+                            Members ({totalMembers})
                           </span>
                         </div>
 
@@ -1134,7 +936,7 @@ export function LandingPage() {
 
                 {/* Floating Count Badge */}
                 <span className="absolute top-3.5 right-3.5 text-[11px] font-mono font-bold text-cyan-700 dark:text-cyan-300 bg-white/95 dark:bg-slate-950/85 border border-cyan-400 dark:border-cyan-500/40 px-2.5 py-0.5 rounded-full backdrop-blur-md shadow-sm">
-                  148+ Profiles
+                  {platformStats?.advisors ? `${platformStats.advisors} Profiles` : "Directory"}
                 </span>
               </div>
 
@@ -1149,7 +951,7 @@ export function LandingPage() {
                   {/* Flag & Nations */}
                   <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1.5">
                     <span className="text-sm leading-none">🌐</span>
-                    <span>From 35+ Nations</span>
+                    <span>Browse every advisor</span>
                   </div>
 
                   {/* Location Hubs */}
@@ -1175,26 +977,11 @@ export function LandingPage() {
                         Platform Network
                       </span>
                       <span className="text-[11px] font-mono text-cyan-600 dark:text-cyan-400 font-bold">
-                        329+ Minds
+                        {platformStats?.totalUsers ? `${platformStats.totalUsers} Members` : "—"}
                       </span>
                     </div>
 
-                    <div className="flex items-center -space-x-2 overflow-hidden py-0.5">
-                      {DEFAULT_ADVISORY_MEMBERS.map((m) => (
-                        <div
-                          key={m.id}
-                          className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full border-2 border-white dark:border-[#0c1424] bg-gradient-to-tr ${getAvatarGradient(m.name)} flex items-center justify-center`}
-                          title={m.name}
-                        >
-                          <span className="text-[10px] font-extrabold text-white">
-                            {getInitials(m.name)}
-                          </span>
-                        </div>
-                      ))}
-                      <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-cyan-100 dark:bg-cyan-950/80 border-2 border-white dark:border-[#0c1424] text-[9px] font-bold text-cyan-800 dark:text-cyan-300 flex items-center justify-center">
-                        +140
-                      </span>
-                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Verified advisors, investors and founders.</p>
                   </div>
                 </div>
 
@@ -1875,22 +1662,22 @@ export function LandingPage() {
                   <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-3 text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-                      <span className="text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider text-[11px]">LIVE VERIFICATION ENGINE RUNNING • CRON SYNC ACTIVE</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider text-[11px]">HOW A SIGNAL IS CHECKED (EXAMPLE)</span>
                     </div>
-                    <span className="text-slate-500 text-[10px]">PROTOCOL v2.4 • BLOCK #894,204</span>
+                    <span className="text-slate-500 text-[10px]">Sample record</span>
                   </div>
                   <div className="space-y-1.5 text-slate-600 dark:text-slate-300">
                     <div className="text-cyan-800 dark:text-cyan-400">
-                      [2026-11-23 10:14:02 UTC] &gt;&gt; INGESTION: Signal #MM-9042 from Dr. Marcus Vance, CFA (Elite Tier 96)
+                      &gt;&gt; RECEIVED: a sample advisor publishes a dated BTC signal
                     </div>
                     <div className="text-slate-500 dark:text-slate-400 pl-4">
-                      ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"} ({typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"} 24h) | Variance: +0.21%
+                      ├─ Payload: BTC Long-Term Target $94,000 | Benchmark: {typeof prices?.btc === "number" ? `$${prices.btc.toLocaleString()}` : "Unavailable"} ({typeof prices?.btcChange === "number" ? `${prices.btcChange >= 0 ? "+" : ""}${prices.btcChange.toFixed(1)}%` : "n/a"} 24h)
                     </div>
                     <div className="text-slate-500 dark:text-slate-400 pl-4">
                       ├─ Timestamp saved | Status: RECORDED
                     </div>
                     <div className="text-emerald-700 dark:text-emerald-400 pl-4 font-bold">
-                      └─ AUDIT RESULT: MATHEMATICALLY RESOLVED • ACCURACY: {platformStats?.verifiedAccuracy || "n/a"} • CREDIBILITY BOOST: +0.8
+                      └─ On the due date the target is compared with the market price, and the result counts toward the advisor's accuracy. Platform accuracy so far: {platformStats?.verifiedAccuracy || "not enough checked predictions yet"}
                     </div>
                   </div>
                 </div>
@@ -2066,8 +1853,8 @@ export function LandingPage() {
 
                     {/* Stripe Connect Metric Bar */}
                     <div className="flex items-center justify-between text-[11px] pt-1">
-                      <span className="text-slate-500 dark:text-slate-400">Stripe Monthly Run:</span>
-                      <span className="font-bold text-slate-900 dark:text-white">+$4,250.00 / mo</span>
+                      <span className="text-slate-500 dark:text-slate-400">Monthly subscriptions</span>
+                      <span className="font-bold text-slate-900 dark:text-white">Sample figure</span>
                     </div>
                   </div>
                 </div>
@@ -2094,11 +1881,11 @@ export function LandingPage() {
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="text-emerald-500 font-bold mt-0.5">■</span>
-                      <span><strong className="text-slate-900 dark:text-white">Continuous AI Accuracy Audits:</strong> Signals verified nightly against live benchmarks to build a verified 0-100 Credibility Score.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Prediction Accuracy Checks:</strong> Dated predictions are checked against market prices when they fall due, building a 0-100 Credibility Score.</span>
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="text-emerald-500 font-bold mt-0.5">■</span>
-                      <span><strong className="text-slate-900 dark:text-white">Automated Credential Badging:</strong> FINRA, CFA, CPA, and regulatory background verification badges displayed to founders.</span>
+                      <span><strong className="text-slate-900 dark:text-white">Document Verification:</strong> Credentials you upload are reviewed, and a verified badge is shown once an administrator approves them.</span>
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="text-emerald-500 font-bold mt-0.5">■</span>

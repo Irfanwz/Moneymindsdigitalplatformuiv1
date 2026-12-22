@@ -527,6 +527,75 @@ export function updateConnection(token: string, connectionId: string, status: "a
   });
 }
 
+// --- Messages (between accepted connections) ---
+
+export interface Conversation {
+  connectionId: string;
+  otherUserId: string;
+  otherUserName: string;
+  lastMessage: { body: string; at: string; fromMe: boolean } | null;
+  unread: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  body: string;
+  createdAt: string;
+  fromMe: boolean;
+}
+
+export function listConversations() {
+  return request<{ conversations: Conversation[] }>("/api/messages/conversations");
+}
+
+export function getConversation(connectionId: string) {
+  return request<{ otherUserName: string; messages: ChatMessage[] }>(`/api/messages/${encodeURIComponent(connectionId)}`);
+}
+
+export function sendChatMessage(connectionId: string, body: string) {
+  return request<{ message: ChatMessage }>(`/api/messages/${encodeURIComponent(connectionId)}`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+// --- Advisory sessions ---
+
+export type SessionStatus = "requested" | "accepted" | "declined" | "cancelled" | "completed";
+
+export interface AdvisorySession {
+  id: string;
+  advisorId: string;
+  requesterId: string;
+  advisorName: string;
+  requesterName: string;
+  role: "advisor" | "requester";
+  startsAt: string;
+  durationMinutes: 30 | 45 | 60;
+  topic: string;
+  status: SessionStatus;
+  responseNote?: string;
+  createdAt: string;
+}
+
+export function listSessions() {
+  return request<{ sessions: AdvisorySession[] }>("/api/sessions");
+}
+
+export function requestSession(payload: { advisorId: string; startsAt: string; durationMinutes: 30 | 45 | 60; topic: string }) {
+  return request<{ message: string; session: AdvisorySession }>("/api/sessions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSession(id: string, action: "accept" | "decline" | "cancel", note = "") {
+  return request<{ message: string; session: AdvisorySession }>(`/api/sessions/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ action, note }),
+  });
+}
+
 // --- Notifications ---
 
 export interface Notification {
@@ -737,6 +806,14 @@ export function getGroupPredictions(token: string, groupId: string) {
     `/api/groups/${groupId}/predictions`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
+}
+
+export function confirmSignalPrediction(token: string, signalId: string, changes: { ticker?: string; direction?: "up" | "down"; targetPrice?: number | null } = {}) {
+  return request<{ message: string; corrected: boolean; signal: AdvisorSignal }>(`/api/signals/${signalId}/prediction/confirm`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
 }
 
 export function adminTriggerPredictionCheck(token: string) {

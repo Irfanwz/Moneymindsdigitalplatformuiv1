@@ -4,6 +4,7 @@
  * GET  /api/signals/:signalId/prediction     — prediction result for one signal
  * GET  /api/advisors/:advisorId/accuracy     — advisor's overall accuracy stats
  * GET  /api/groups/:groupId/predictions      — all predictions in a group
+ * POST /api/signals/:signalId/prediction/confirm — advisor confirms or corrects the extracted terms
  * POST /api/admin/predictions/check-now      — manual trigger (admin only)
  */
 
@@ -11,7 +12,8 @@ import { Router } from "express";
 import { canReadGroupContent, requireSignalAccess } from "../groupAccess.js";
 import { createAuthenticate, requirePermission } from "../middleware/auth.js";
 import { trimText } from "../utils.js";
-import { checkDuePredictions, checkOnePrediction } from "../services/predictionCheckerService.js";
+import { checkDuePredictions, checkOnePrediction, confirmSignalPrediction } from "../services/predictionCheckerService.js";
+import { predictionCorrectionState } from "../store/predictionIntegrity.js";
 
 // ─── In-memory accuracy stats cache (5 min TTL) ─────────────────────────────
 const accuracyCache = new Map();
@@ -33,7 +35,7 @@ export function createPredictionsRouter(store) {
 
       res.json({
         signalId: signal.id,
-        ticker: null, // derived from parser at schedule time, not stored separately
+        ticker: signal.predictionTicker ?? null,
         direction: signal.predictionDirection,
         targetPrice: signal.predictionTargetPrice,
         timeframe: signal.predictionTimeframe,
@@ -47,10 +49,33 @@ export function createPredictionsRouter(store) {
         result: signal.predictionResult,
         checkedAt: signal.predictionCheckedAt,
         explanation: signal.predictionExplanation,
+        confirmedAt: signal.predictionConfirmedAt ?? null,
+        correctedAt: signal.predictionCorrectedAt ?? null,
+        correction: signal.advisorId === req.auth.userId ? predictionCorrectionState(signal) : { open: false },
         // Status
         status: deriveStatus(signal),
       });
     } catch (error) { next(error); }
+  });
+
+  // ─── POST /api/signals/:signalId/prediction/confirm ─────────────────────────
+  // Body: {} to confirm as extracted, or { ticker?, direction?, targetPrice? }.
+  router.post("/signals/:signalId/prediction/confirm", authenticate, async (req, res, next) => {
+    try {
+      const signal = await store.findSignalById(trimText(req.params.signalId));
+      if (!signal || signal.advisorId !== req.auth.userId) return res.status(404).json({ message: "Signal not found." });
+      const body = req.body || {};
+      const changes = {};
+      if (body.ticker !== undefined) changes.ticker = trimText(String(body.ticker));
+      if (body.direction !== undefined) changes.direction = body.direction;
+      if (body.targetPrice !== undefined) changes.targetPrice = body.targetPrice === null || body.targetPrice === "" ? null : Number(body.targetPrice);
+      const { signal: saved, corrected } = await confirmSignalPrediction(signal, store, changes);
+      accuracyCache.delete(signal.advisorId);
+      res.json({ message: corrected ? "Prediction corrected. A new starting price was recorded now." : "Prediction confirmed.", corrected, signal: saved });
+    } catch (error) {
+      if (error.status) return res.status(error.status).json({ message: error.message });
+      next(error);
+    }
   });
 
   // ─── GET /api/advisors/:advisorId/accuracy ──────────────────────────────────

@@ -81,7 +81,8 @@ const sections: LegalSection[] = [
           <li>correct information that is wrong or out of date;</li>
           <li>delete your account and personal information, or withdraw your consent, subject to what we must keep by law (for example payment and audit records).</li>
         </ul>
-        <p>Email us from the address on your account. We aim to reply within 30 days. If you are not satisfied, you can contact the Office of the Privacy Commissioner of Canada.</p>
+        <p>You can download a copy of your data (export) and request account deletion yourself, at any time, from <a href="/account/privacy" className="underline">Account → Privacy &amp; data</a> after signing in.</p>
+        <p>You can also email us from the address on your account. We aim to reply within 30 days. If you are not satisfied, you can contact the Office of the Privacy Commissioner of Canada.</p>
       </>
     ),
   },

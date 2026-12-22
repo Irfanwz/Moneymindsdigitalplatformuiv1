@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getGroqApiKeys } from "../config.js";
 import { parseSignalPrediction } from "./predictionParserService.js";
 import { getStockPrice, getCryptoPrice, getHistoricalPrice } from "./marketPriceFetcher.js";
-import { hasPredictionEvidence } from "../store/predictionIntegrity.js";
+import { hasPredictionEvidence, predictionCorrectionState } from "../store/predictionIntegrity.js";
 import { trackAIRequest } from "./aiUsage.js";
 import { requestGroqCompletion } from "./groqKeyPool.js";
 
@@ -209,6 +209,45 @@ export async function scheduleSignalPrediction(signalId, signal, store, {strict=
     console.error("[PredictionChecker] Could not schedule:",error.message);
     return null;
   }
+}
+
+/**
+ * F-AI-17: the advisor confirms the extracted terms, or corrects them once.
+ * A correction re-fetches the baseline at the moment of correction, so the
+ * advisor cannot benefit from price moves since posting. The deadline stays.
+ */
+export async function confirmSignalPrediction(signal, store, changes = {}) {
+  const state = predictionCorrectionState(signal);
+  if (!state.open) throw Object.assign(new Error(state.reason), { status: 409 });
+  const now = new Date().toISOString();
+  const ticker = changes.ticker === undefined ? signal.predictionTicker : String(changes.ticker || "").trim().toUpperCase();
+  const direction = changes.direction === undefined ? signal.predictionDirection : changes.direction;
+  const targetPrice = changes.targetPrice === undefined ? signal.predictionTargetPrice : changes.targetPrice;
+  if (!/^[A-Z0-9.\-]{1,12}$/.test(ticker || "")) throw Object.assign(new Error("Enter a valid ticker symbol."), { status: 400 });
+  if (!["up", "down"].includes(direction)) throw Object.assign(new Error("Direction must be up or down."), { status: 400 });
+  if (targetPrice !== null && !(Number.isFinite(targetPrice) && targetPrice > 0)) throw Object.assign(new Error("Target price must be a positive number."), { status: 400 });
+  const corrected = ticker !== signal.predictionTicker || direction !== signal.predictionDirection || targetPrice !== signal.predictionTargetPrice;
+  if (!corrected) {
+    const saved = await store.updateSignalPrediction(signal.id, { predictionConfirmedAt: now }, { expectedUpdatedAt: signal.updatedAt, uncheckedOnly: true });
+    if (!saved) throw Object.assign(new Error("The signal changed. Reload and try again."), { status: 409 });
+    return { signal: saved, corrected: false };
+  }
+  const deadline = signal.predictionCheckDate
+    || new Date(Date.parse(signal.createdAt) + (signal.predictionTimeframeDays || 1) * 86400000).toISOString();
+  const durationMs = Date.parse(deadline) - Date.now();
+  if (durationMs <= 0) throw Object.assign(new Error("This prediction's deadline has passed."), { status: 409 });
+  const baseline = await fetchCurrentPrice(ticker, durationMs < 86400000);
+  if (!baseline?.price) throw Object.assign(new Error(`No current market price was found for ${ticker}. Check the ticker and try again.`), { status: 422 });
+  if (baseline.assetType === "stock" && Date.parse(deadline) - Date.parse(signal.createdAt) <= 86400000) {
+    throw Object.assign(new Error("One-day stock predictions cannot be scored with daily closing prices."), { status: 422 });
+  }
+  const saved = await store.updateSignalPrediction(signal.id, {
+    predictionTicker: ticker, predictionDirection: direction, predictionTargetPrice: targetPrice,
+    predictionAssetType: baseline.assetType, baselinePrice: baseline.price, baselineFetchedAt: now,
+    predictionCheckDate: deadline, predictionConfirmedAt: now, predictionCorrectedAt: now,
+  }, { expectedUpdatedAt: signal.updatedAt, uncheckedOnly: true, correction: true });
+  if (!saved) throw Object.assign(new Error("The signal changed. Reload and try again."), { status: 409 });
+  return { signal: saved, corrected: true };
 }
 
 export async function checkOnePrediction(signal, store) {

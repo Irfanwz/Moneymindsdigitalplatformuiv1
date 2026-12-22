@@ -24,7 +24,8 @@ const AIAgentsPage = lazy(() => import("@/app/components/investor/AIAgentsPage")
 const AgentInsightsPage = lazy(() => import("@/app/components/investor/AgentInsightsPage").then((m) => ({ default: m.AgentInsightsPage })));
 const AgentActivityPage = lazy(() => import("@/app/components/agents/AgentActivityPage").then((m) => ({ default: m.AgentActivityPage })));
 const AdvisorTrainingsPage = lazy(() => import("@/app/components/advisor/AdvisorTrainingsPage").then((m) => ({ default: m.AdvisorTrainingsPage })));
-const AdvisorSessionsPage = lazy(() => import("@/app/components/advisor/AdvisorSessionsPage").then((m) => ({ default: m.AdvisorSessionsPage })));
+const SessionsPage = lazy(() => import("@/app/components/shared/SessionsPage").then((m) => ({ default: m.SessionsPage })));
+const MessagesPage = lazy(() => import("@/app/components/shared/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const TrainingMarketplace = lazy(() => import("@/app/components/shared/TrainingMarketplace").then((m) => ({ default: m.TrainingMarketplace })));
 const TrainingDetailPage = lazy(() => import("@/app/components/shared/TrainingDetailPage").then((m) => ({ default: m.TrainingDetailPage })));
 const ForgotPasswordPage = lazy(() => import("@/app/components/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
@@ -123,7 +124,7 @@ export default function App() {
               <Route path="/advisor/earnings" element={<AdvisorEarningsPage />} />
               <Route path="/advisor/profile" element={<AdvisorProfile />} />
               <Route path="/advisor/edit-profile" element={<AdvisorEditProfile />} />
-              <Route path="/advisor/sessions" element={<AdvisorSessionsPage />} />
+              <Route path="/advisor/sessions" element={<Navigate to="/sessions" replace />} />
               <Route path="/advisor/groups" element={<AdvisorGroupsPage />} />
               <Route path="/advisor/groups/:groupId/create-signal" element={<CreatePostSignalPage />} />
               <Route path="/advisor/groups/:groupId/predictions" element={<GroupPredictionsRoute />} />
@@ -136,6 +137,8 @@ export default function App() {
             <Route element={<RequireSignedIn />}>
               <Route path="/verify" element={<VerificationUploadPage />} />
               <Route path="/activity" element={<AgentActivityPage />} />
+              <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/sessions" element={<SessionsPage />} />
             </Route>
 
             {/* Public profile routes (any signed-in user) */}

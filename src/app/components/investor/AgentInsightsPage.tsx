@@ -8,6 +8,7 @@ import { Card } from "@/app/components/ui/card";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { getAgentCatalog, startAgent, useAgentRuns, type ResearchAgent } from "@/app/lib/agents";
 import { AgentRunCard } from "@/app/components/agents/AgentRunCard";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 export function AgentInsightsPage() {
   const { agentId } = useParams();
@@ -27,7 +28,7 @@ export function AgentInsightsPage() {
   }
   return <div className="min-h-screen bg-gradient-to-b from-cyan-50/60 via-background to-background dark:from-[#0b1728]"><Header userRole="investor" userName={user?.fullName}/><main className="w-full px-4 py-6 sm:px-8 sm:py-8 xl:px-14 space-y-6">
     <Button variant="ghost" className="rounded-none text-cyan-700 dark:text-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/40" asChild><Link to="/investor/ai-agents"><ArrowLeft className="h-4 w-4 mr-2"/>All agents</Link></Button>
-    <div className="flex justify-between items-start flex-wrap gap-4 border-b border-border/70 pb-5"><div><h1 className="text-3xl font-extrabold tracking-tight">{agent?.name || "Agent insights"}</h1><p className="text-muted-foreground mt-1.5">{agent?.description}</p></div><Button className="rounded-none bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold shadow-sm" disabled={!agent || busy || running || !!error} onClick={() => void run()}>{busy || running ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Play className="h-4 w-4 mr-2"/>}{running ? "Research in progress" : "Run research"}</Button></div>
+    <div className="flex justify-between items-start flex-wrap gap-4 border-b border-border/70 pb-5"><div><h1 className="text-3xl font-extrabold tracking-tight">{agent?.name || "Agent insights"}</h1><p className="text-muted-foreground mt-1.5">{agent?.description}</p><AiDisclaimer className="mt-3 max-w-3xl" /></div><Button className="rounded-none bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold shadow-sm" disabled={!agent || busy || running || !!error} onClick={() => void run()}>{busy || running ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Play className="h-4 w-4 mr-2"/>}{running ? "Research in progress" : "Run research"}</Button></div>
     {(error || catalogError) && <Card role="alert" className="p-4 rounded-2xl text-destructive">{error || catalogError}</Card>}
     <Card className="p-4 rounded-2xl border-cyan-900/10 dark:border-cyan-800/35 text-sm text-muted-foreground">Reports are generated on demand from available source material. Review source dates and evidence before acting. Signal confidence is a model estimate, not measured investment performance.</Card>
     <div className="flex justify-between items-center"><h2 className="text-xl font-semibold">Run history and reports</h2><Button variant="outline" size="sm" className="rounded-none border-slate-200 dark:border-slate-700" onClick={() => void refresh()}><RefreshCw className="h-4 w-4 mr-2"/>Refresh</Button></div>

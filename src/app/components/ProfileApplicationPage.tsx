@@ -41,6 +41,7 @@ const emptyCommon = {
   password: "",
   phone: "",
   city: "",
+  province: "",
   country: "",
 };
 
@@ -58,6 +59,8 @@ export function ProfileApplicationPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // UAT F-PRO-07: profiles start private; the applicant opts in to each.
+  const [privacy, setPrivacy] = useState({ listPublicly: false, allowConnectionRequests: false });
 
   function activeProfiles() {
     return Object.fromEntries(
@@ -142,12 +145,14 @@ export function ProfileApplicationPage() {
         profiles: selectedProfiles,
         attachments: selectedFiles.map((slot) => ({ key: slot.key })),
         acceptedTerms,
+        privacy,
         files: selectedFiles.map((slot) => files[slot.key]),
       });
       setSuccess(result.message);
       setCommon(emptyCommon);
       setFiles({});
       setAcceptedTerms(false);
+      setPrivacy({ listPublicly: false, allowConnectionRequests: false });
       setProfiles({ startup: {}, investor: {}, advisor: {} });
     } catch (e) {
       setError(
@@ -415,6 +420,30 @@ export function ProfileApplicationPage() {
                         Submitted credentials and reviews remain subject to
                         admin assessment.
                       </p>
+                      <fieldset className="rounded-xl border p-4 space-y-3 text-sm">
+                        <legend className="px-1 font-medium">Privacy</legend>
+                        <p className="text-muted-foreground">Your profile is private unless you choose otherwise. You can change this later on your profile page.</p>
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            name="listPublicly"
+                            checked={privacy.listPublicly}
+                            onChange={(event) => setPrivacy((p) => ({ ...p, listPublicly: event.target.checked }))}
+                            className="mt-0.5 h-4 w-4 accent-primary"
+                          />
+                          <span>List my profile in the public directory once my application is approved.</span>
+                        </label>
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            name="allowConnectionRequests"
+                            checked={privacy.allowConnectionRequests}
+                            onChange={(event) => setPrivacy((p) => ({ ...p, allowConnectionRequests: event.target.checked }))}
+                            className="mt-0.5 h-4 w-4 accent-primary"
+                          />
+                          <span>Allow other members to send me connection requests.</span>
+                        </label>
+                      </fieldset>
                       <label className="flex items-start gap-3 rounded-xl border p-4 text-sm cursor-pointer">
                         <input
                           type="checkbox"

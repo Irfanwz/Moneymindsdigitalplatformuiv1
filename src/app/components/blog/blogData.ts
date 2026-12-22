@@ -54,9 +54,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readTime: "6 min read",
     date: "November 20, 2026",
     author: {
-      name: "Dr. Marcus Vance, CFA",
-      role: "Senior Macro & Fintech Strategist",
-      initials: "MV",
+      name: "MoneyMinds Editorial Team",
+      role: "Editorial",
+      initials: "MM",
       avatarBg: "from-blue-600 to-indigo-700",
     },
     colorHex: "#3b82f6",
@@ -120,9 +120,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readTime: "8 min read",
     date: "November 16, 2026",
     author: {
-      name: "Elena Rostova",
-      role: "Venture Partner & Fractional CFO",
-      initials: "ER",
+      name: "MoneyMinds Editorial Team",
+      role: "Editorial",
+      initials: "MM",
       avatarBg: "from-emerald-600 to-teal-700",
     },
     colorHex: "#10b981",
@@ -146,7 +146,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         ],
         callout: {
           quote: "A cap table should reflect active forward momentum, not sentimental favors signed over coffee.",
-          source: "Elena Rostova, Venture Partner at MoneyMinds",
+          source: "MoneyMinds Editorial Team",
         },
       },
       {
@@ -185,9 +185,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     readTime: "7 min read",
     date: "November 11, 2026",
     author: {
-      name: "Tariq Al-Mansoor",
-      role: "Algorithmic Market & Syndicate Lead",
-      initials: "TA",
+      name: "MoneyMinds Editorial Team",
+      role: "Editorial",
+      initials: "MM",
       avatarBg: "from-purple-600 to-indigo-800",
     },
     colorHex: "#8b5cf6",

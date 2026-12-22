@@ -67,6 +67,9 @@ export interface AdvisorSignal {
   predictionResult?: PredictionResult | null;
   predictionCheckedAt?: string | null;
   predictionExplanation?: string | null;
+  predictionTicker?: string | null;
+  predictionConfirmedAt?: string | null;
+  predictionCorrectedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

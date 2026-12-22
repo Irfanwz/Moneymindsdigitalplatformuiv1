@@ -35,6 +35,7 @@ import {
   type AgentRun,
 } from "@/app/lib/agents";
 import { AgentRunCard } from "./AgentRunCard";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 export function AgentActivityPage({
   admin = false,
@@ -156,6 +157,7 @@ export function AgentActivityPage({
                 ? "Autonomous multi-agent execution pipeline, telemetry inspection, and automated retry watchdog."
                 : "Track your AI diligence workflows and research outputs."}
             </p>
+            <AiDisclaimer className="mt-3 max-w-2xl" />
           </div>
           <Button
             variant="outline"

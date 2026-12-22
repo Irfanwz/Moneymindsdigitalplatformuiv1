@@ -71,6 +71,8 @@ import {
 import type { GroupMember, SignalComment, SignalReaction } from "@/app/lib/api";
 import type { AdvisorGroup, AdvisorSignal } from "@/app/types/advisor-groups";
 import { PredictionBadge } from "@/app/components/signals/PredictionBadge";
+import { PredictionConfirm } from "@/app/components/signals/PredictionConfirm";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 const REACTION_CONFIG = [
   { key: "like", icon: ThumbsUp, label: "Like" },
@@ -85,12 +87,14 @@ function SignalCardWithComments({
   currentUserId,
   onEdit,
   onDelete,
+  onUpdated,
 }: {
   signal: AdvisorSignal;
   token: string;
   currentUserId: string;
   onEdit: () => void;
   onDelete: () => void;
+  onUpdated: (signal: AdvisorSignal) => void;
 }) {
   const [comments, setComments] = useState<SignalComment[]>([]);
   const [reactions, setReactions] = useState<SignalReaction[]>([]);
@@ -240,10 +244,11 @@ function SignalCardWithComments({
               ))}
             </div>
           )}
-          {signal.sentiment && <div className="mt-3 space-y-1 text-sm"><div className="flex gap-2 flex-wrap"><Badge variant="outline">AI sentiment: {signal.sentiment}</Badge>{signal.riskLevel && <Badge variant="outline">Risk: {signal.riskLevel}</Badge>}</div><p className="text-muted-foreground">{signal.sentimentReasoning}</p>{signal.sentimentConfidence != null && <p className="text-xs text-muted-foreground">Model confidence: {signal.sentimentConfidence}%</p>}</div>}
+          {signal.sentiment && <div className="mt-3 space-y-1 text-sm"><div className="flex gap-2 flex-wrap"><Badge variant="outline">AI sentiment: {signal.sentiment}</Badge>{signal.riskLevel && <Badge variant="outline">Risk: {signal.riskLevel}</Badge>}</div><p className="text-muted-foreground">{signal.sentimentReasoning}</p>{signal.sentimentConfidence != null && <p className="text-xs text-muted-foreground">Model confidence: {signal.sentimentConfidence}%</p>}<AiDisclaimer /></div>}
           {/* Prediction accuracy badge */}
           <div className="mt-2">
             <PredictionBadge signal={signal} compact />
+            {signal.advisorId === currentUserId && <PredictionConfirm signal={signal} token={token} onUpdated={onUpdated} />}
           </div>
         </div>
         <div className="flex gap-1">
@@ -760,6 +765,7 @@ export function AdvisorGroupsPage() {
                   currentUserId={user?.id || ""}
                   onEdit={() => openEditSignal(signal)}
                   onDelete={() => handleDeleteSignal(signal.id)}
+                  onUpdated={(updated) => setGroupSignals((list) => list.map((s) => (s.id === updated.id ? updated : s)))}
                 />
               ))}
             </div>

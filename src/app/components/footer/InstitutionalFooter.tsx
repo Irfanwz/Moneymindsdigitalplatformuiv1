@@ -226,7 +226,7 @@ export const InstitutionalFooter: React.FC = () => {
               <li>
                 <Link to="/apply" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>FAST Agreement Templates</span>
+                  <span>Advisor Directory Search</span>
                 </Link>
               </li>
             </ul>
@@ -245,7 +245,7 @@ export const InstitutionalFooter: React.FC = () => {
               <li>
                 <Link to="/blogs" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-emerald-400 transition-colors" />
-                  <span>Peer-Reviewed Publications</span>
+                  <span>Articles &amp; Insights</span>
                 </Link>
               </li>
               <li>
@@ -257,7 +257,7 @@ export const InstitutionalFooter: React.FC = () => {
               <li>
                 <Link to="/blogs/blog-2" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-emerald-400 transition-colors" />
-                  <span>Cap Table Physics Matrix</span>
+                  <span>Startup Profiles</span>
                 </Link>
               </li>
               <li>
@@ -288,43 +288,43 @@ export const InstitutionalFooter: React.FC = () => {
             </div>
             <h4 className="font-extrabold text-xs uppercase tracking-wider text-slate-900 dark:text-white mb-4 flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-purple-500" />
-              <span>Private Syndicates</span>
+              <span>Groups &amp; Sessions</span>
             </h4>
             <ul className="space-y-3 font-medium">
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Private Investor Rooms</span>
+                  <span>Paid Advisor Groups</span>
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Encrypted Data Rooms</span>
+                  <span>Group Signals &amp; Discussions</span>
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Stripe Connect Payouts</span>
+                  <span>Advisor Payouts</span>
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Accredited LP Network</span>
+                  <span>Advisory Sessions</span>
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Series A Syndicate Sourcing</span>
+                  <span>Direct Messages</span>
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-purple-400 transition-colors" />
-                  <span>Secondary Liquidity Pools</span>
+                  <span>Paid Trainings</span>
                 </Link>
               </li>
             </ul>
@@ -343,19 +343,19 @@ export const InstitutionalFooter: React.FC = () => {
               <li>
                 <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>Continuous Cron Auditing</span>
+                  <span>Scheduled Prediction Checks</span>
                 </span>
               </li>
               <li>
                 <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>0% Deleted Record Policy</span>
+                  <span>Checked Predictions Cannot Be Deleted</span>
                 </span>
               </li>
               <li>
                 <Link to="/privacy-policy" className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-cyan-400 transition-colors" />
-                  <span>Privacy &amp; NDA Terms</span>
+                  <span>Privacy Policy</span>
                 </Link>
               </li>
             </ul>
@@ -398,7 +398,7 @@ export const InstitutionalFooter: React.FC = () => {
               <li>
                 <span className="hover:text-emerald-500 dark:hover:text-cyan-400 transition-colors flex items-center gap-1.5 cursor-pointer group">
                   <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-amber-400 transition-colors" />
-                  <span>Developer REST / WS API</span>
+                  <span>Help &amp; Contact</span>
                 </span>
               </li>
               <li>

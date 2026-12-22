@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/components/ui/ta
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { getAgentCatalog, followAgent, useAgentRuns, type ResearchAgent } from "@/app/lib/agents";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 export function AIAgentsPage() {
   const navigate = useNavigate();
@@ -79,7 +80,7 @@ export function AIAgentsPage() {
     </Card>;
   }
   return <div className="min-h-screen bg-gradient-to-b from-cyan-50/60 via-background to-background dark:from-[#0b1728]"><Header userRole="investor" userName={user?.fullName}/><main className="w-full px-4 py-6 sm:px-8 sm:py-8 xl:px-14 space-y-6">
-    <div className="flex flex-wrap justify-between items-start gap-4 border-b border-border/70 pb-5"><div><h1 className="text-3xl font-extrabold tracking-tight flex gap-3 items-center"><Bot className="h-8 w-8 text-cyan-600 dark:text-cyan-400"/>AI Intelligence Agents</h1><p className="text-muted-foreground mt-1.5">Run industry research, follow its progress, and inspect the sources behind each report.</p></div><Button variant="outline" className="rounded-none border-slate-200 dark:border-slate-700" asChild><Link to="/activity">All agent activity</Link></Button></div>
+    <div className="flex flex-wrap justify-between items-start gap-4 border-b border-border/70 pb-5"><div><h1 className="text-3xl font-extrabold tracking-tight flex gap-3 items-center"><Bot className="h-8 w-8 text-cyan-600 dark:text-cyan-400"/>AI Intelligence Agents</h1><p className="text-muted-foreground mt-1.5">Run industry research, follow its progress, and inspect the sources behind each report.</p><AiDisclaimer className="mt-3 max-w-3xl" /></div><Button variant="outline" className="rounded-none border-slate-200 dark:border-slate-700" asChild><Link to="/activity">All agent activity</Link></Button></div>
     {(error || activityError) && <Card role="alert" className="p-4 text-destructive">{error || activityError}<Button className="ml-3" variant="outline" onClick={() => void load()}>Retry</Button></Card>}
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[["Available agents", agents.length], ["Following", follows.length], ["Running now", researchRuns.filter(r => ["queued", "running"].includes(r.status)).length], ["Reports in recent history", researchRuns.filter(r => r.status === "completed").length]].map(([label, value]) => <Card key={label} className="p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="text-3xl font-semibold mt-2">{loading || error || activityError ? "--" : value}</p></Card>)}</div>
     <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><Input aria-label="Search agents" className="pl-10" placeholder="Search by industry or expertise" value={search} onChange={e => setSearch(e.target.value)}/></div>

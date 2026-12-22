@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, Menu, Moon, Sun, User, Check, Shield, Lock, ExternalLink, ArrowRight } from "lucide-react";
+import { Bell, ChevronDown, Menu, Moon, Sun, User, Check, Shield, Lock, ExternalLink, ArrowRight, MessageSquare, Calendar } from "lucide-react";
 import { useEffect, useState } from "react";
 import logoImg from "@/assets/logo.png";
 
@@ -139,6 +139,7 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
           { to: "/advisor/credibility", label: "Credibility" },
           { to: "/advisor/trainings", label: "Trainings" },
           { to: "/advisor/earnings", label: "Earnings" },
+          { to: "/sessions", label: "Sessions" },
         ];
       case "admin":
         return [
@@ -377,6 +378,20 @@ export function Header({ userRole, userName, adminShell = false, showTicker = fa
                         <User className="h-4 w-4 mr-2" /> View Profile
                       </Link>
                     </DropdownMenuItem>
+                    {resolvedUserRole !== "admin" && (
+                      <>
+                        <DropdownMenuItem asChild className="rounded-none px-3 py-2.5">
+                          <Link to="/messages" className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <MessageSquare className="h-4 w-4 mr-2" /> Messages
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild className="rounded-none px-3 py-2.5">
+                          <Link to="/sessions" className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <Calendar className="h-4 w-4 mr-2" /> Sessions
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                     {resolvedUserRole !== "admin" && (
                       <DropdownMenuItem asChild className="rounded-none px-3 py-2.5">
                         <Link to="/account/privacy" className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">

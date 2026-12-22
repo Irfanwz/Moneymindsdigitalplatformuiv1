@@ -667,12 +667,14 @@ export function createMemoryStore(shared = {}) {
       return { ...signal };
     },
 
-    async updateSignalPrediction(signalId, data, { expectedUpdatedAt, uncheckedOnly = false } = {}) {
+    async updateSignalPrediction(signalId, data, { expectedUpdatedAt, uncheckedOnly = false, correction = false } = {}) {
       const signal = advisorSignals.find((s) => s.id === signalId);
       if (!signal) return null;
       if (expectedUpdatedAt !== undefined && signal.updatedAt !== expectedUpdatedAt) return null;
       if (uncheckedOnly && signal.predictionCheckedAt) return null;
-      assertPredictionUpdate(signal, data);
+      assertPredictionUpdate(signal, data, { correction });
+      if (data.predictionConfirmedAt !== undefined) signal.predictionConfirmedAt = data.predictionConfirmedAt;
+      if (data.predictionCorrectedAt !== undefined) signal.predictionCorrectedAt = data.predictionCorrectedAt;
       if (data.predictionPriceEvidence !== undefined) signal.predictionPriceEvidence = structuredClone(data.predictionPriceEvidence);
       if (data.predictionAssetType !== undefined) signal.predictionAssetType = data.predictionAssetType;
       if (data.predictionTicker !== undefined) signal.predictionTicker = data.predictionTicker;

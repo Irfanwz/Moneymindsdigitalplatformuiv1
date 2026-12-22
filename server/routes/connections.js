@@ -16,6 +16,11 @@ export function createConnectionsRouter(store) {
 
       const targetUser = await store.findUserById(toUserId);
       if (!targetUser) return res.status(404).json({ message: "User not found." });
+      // Respect the person's "allow connection requests" setting on their advisor or investor profile.
+      const settings = (await Promise.all([store.findAdvisorProfileByUserId(toUserId), store.findInvestorProfileByUserId(toUserId)]))
+        .filter(Boolean).map((profile) => profile.allowConnectionRequests);
+      if (settings.length && settings.every((allowed) => allowed === false))
+        return res.status(403).json({ message: "This member is not accepting connection requests." });
 
       const connection = await store.createConnection(req.auth.userId, toUserId, message);
       try {
