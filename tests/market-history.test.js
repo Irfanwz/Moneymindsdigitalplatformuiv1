@@ -25,10 +25,13 @@ it("uses a completed stock trading day and discloses daily resolution", async ()
   // A known price from before publication cannot become a perfect prediction.
   expect(await getHistoricalPrice("AAPL","2020-01-08T22:00:00Z",{after:"2020-01-07T22:00:00Z",assetType:"stock"})).toBeNull();
 });
-it("retains crypto IDs outside the built-in symbol aliases", async () => {
+it("prices listed coins by name, and never an unlisted symbol stored as crypto (LIVE-09)", async () => {
   const t=Date.parse("2020-01-08T12:00:00Z");
   respond({prices:[[t-1000,110]]});
   expect(await getHistoricalPrice("LITECOIN",new Date(t).toISOString(),{after:"2020-01-01T00:00:00Z",assetType:"crypto"})).toMatchObject({price:110});
   expect(fetch.mock.calls[0][0]).toContain("/coins/litecoin/market_chart/range");
   expect(await getHistoricalPrice("LITECOIN",new Date(t).toISOString(),{after:new Date(t-500).toISOString(),assetType:"crypto"})).toBeNull();
+  fetch.mockClear();
+  expect(await getHistoricalPrice("AAPL",new Date(t).toISOString(),{after:"2020-01-01T00:00:00Z",assetType:"crypto"})).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 });

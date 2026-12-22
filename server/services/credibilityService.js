@@ -227,7 +227,12 @@ export async function recalculateForAdvisor(advisorId, store) {
 
   const result = calculateCredibilityScore(checked);
 
-  // Persist to advisor profile
+  // Persist to advisor profile, only when the score or tier changed: most advisors have no checked
+  // predictions yet, and a write per advisor made the daily run take 10 to 16 minutes (NEW-06).
+  const tier = result.tier?.tier ?? null;
+  const current = typeof store.findAdvisorProfileByUserId === "function" ? await store.findAdvisorProfileByUserId(advisorId) : null;
+  const unchanged = current && (current.credibilityScore ?? null) === result.score && (current.credibilityTier ?? null) === tier;
+  if (unchanged) return result;
   await store.updateAdvisorCredibility(advisorId, {
     credibilityScore: result.score,
     credibilityTier: result.tier?.tier ?? null,

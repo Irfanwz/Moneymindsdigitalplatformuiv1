@@ -151,4 +151,14 @@ describe("Deleted accounts are not offered for background checks (NEW-05)", () =
     expect(overview.users.map((u) => u.userId)).toEqual([user.id]);
     expect(overview.counts.total).toBe(1);
   });
+
+  it("also leaves out accounts deleted by older code, which have no deletedAt", async () => {
+    // As found on live: anonymised name and address, rejected and suspended, but no deletedAt.
+    const old = await store.createUserProfile({ fullName: "Deleted user", email: "deleted-old@deleted.invalid", passwordHash: "x", requestedRoles: ["investor"] });
+    expect(old.deletedAt ?? null).toBeNull();
+
+    const overview = await verificationOverview(store);
+
+    expect(overview.users.map((u) => u.userId)).toEqual([user.id]);
+  });
 });

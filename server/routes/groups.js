@@ -3,7 +3,7 @@ import { canManageGroupContent, canReadGroupContent, canSelfJoinGroup, requireSi
 import { normalizeGroupInput, normalizeSignalInput } from "../advisorGroups.js";
 import { createAuthenticate, requireApprovedRole } from "../middleware/auth.js";
 import { paginate, trimText } from "../utils.js";
-import { isDemoUser } from "../demoAccounts.js";
+import { isInternalUser } from "../internalAccounts.js";
 import { queueSignalAgents } from "../services/agentService.js";
 import { validateFeeCap } from "../services/credibilityService.js";
 
@@ -18,11 +18,11 @@ export function createGroupsRouter(store) {
     try {
       const viewer = await store.findUserById(req.auth.userId);
       const all = await store.listPublicGroups();
-      // Groups run by demo accounts are only shown to administrators and other demo accounts.
-      const showDemo = viewer?.isAdmin || isDemoUser(viewer);
+      // Groups run by internal accounts are only shown to administrators and other internal accounts.
+      const showInternal = viewer?.isAdmin || isInternalUser(viewer);
       const owners = new Map();
       for (const g of all) if (!owners.has(g.advisorId)) owners.set(g.advisorId, await store.findUserById(g.advisorId));
-      const groups = all.filter((g) => showDemo || !isDemoUser(owners.get(g.advisorId)));
+      const groups = all.filter((g) => showInternal || !isInternalUser(owners.get(g.advisorId)));
       const memberships = await store.listUserMemberships(req.auth.userId);
       const joinedGroupIds = new Set(memberships.map((m) => m.groupId));
       // The next fee this viewer still owes, if any: a group can charge a joining fee AND a monthly

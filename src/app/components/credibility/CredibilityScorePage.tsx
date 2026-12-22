@@ -40,6 +40,7 @@ import {
   type FeeCapCheck,
 } from "@/app/lib/api";
 import { CredibilityHistoryChart } from "@/app/components/credibility/CredibilityHistoryChart";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 const TIER_COLORS: Record<string, string> = {
   elite: "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-800 dark:text-cyan-300 border-cyan-300 dark:border-cyan-700",
@@ -157,6 +158,7 @@ export function CredibilityScorePage() {
               <p className="max-w-2xl text-sm text-slate-300">
                 Transparent trust rating calculated from verified market predictions. Higher scores unlock premium group fee caps.
               </p>
+              <AiDisclaimer className="max-w-2xl" />
               <div className="pt-2 flex flex-wrap gap-3">
                 <Button
                   onClick={handleRecalculate}

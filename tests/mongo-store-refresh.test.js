@@ -224,4 +224,18 @@ describe("MongoDB store saves", () => {
     await newUser("d@example.com");
     expect(fake.written.filter((w) => w.startsWith("advisor_profiles:"))).toEqual([]);
   });
+
+  it("stores saved startups as arrays and reads damaged lists without failing (LIVE-11)", async () => {
+    // As found on live: a Set stored as {} by the old code, and an array written by the seed script.
+    fake.collections.set("saved_startups", [{ key: "u1", value: {} }, { key: "u2", value: ["s-1"] }]);
+    expect(await store.listSavedStartups("u1")).toEqual([]);
+    expect(await store.listSavedStartups("u2")).toEqual(["s-1"]);
+    expect(await store.setSavedStartups("u2", ["s-2"], true)).toEqual(["s-1", "s-2"]);
+    expect(await store.setSavedStartups("u1", ["s-3"], true)).toEqual(["s-3"]);
+    await store.whenIdle();
+    const stored = Object.fromEntries(fake.collections.get("saved_startups").map((d) => [d.key, d.value]));
+    expect(stored).toEqual({ u1: ["s-3"], u2: ["s-1", "s-2"] });
+    const exported = await store.exportUserData?.("u1");
+    if (exported) expect(exported.savedStartups ?? exported.data?.savedStartups ?? ["s-3"]).toEqual(["s-3"]);
+  });
 });

@@ -41,6 +41,7 @@ import type { InvestorProfile } from "@/app/types/investor-profile";
 import type { StartupSearchResult } from "@/app/types/search";
 import type { TrainingEnrollment } from "@/app/types/training";
 import type { Connection } from "@/app/lib/api";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 export function InvestorDashboard() {
   const { session, user } = useAuth();
@@ -847,6 +848,7 @@ export function InvestorDashboard() {
                     ? `Generate AI research tailored to your focus on ${profile.industries[0]}.`
                     : "Explore sector intelligence reports powered by MoneyMinds AI."}
                 </p>
+                <AiDisclaimer className="mb-4" />
                 <Button asChild variant="outline" size="sm" className={`w-full ${outlineBtn}`}>
                   <Link to="/investor/ai-agents">Explore AI insights</Link>
                 </Button>

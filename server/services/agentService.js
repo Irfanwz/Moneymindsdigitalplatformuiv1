@@ -97,7 +97,8 @@ export async function performAgentWork(store,run,progress) {
     const ids=run.targetId==="all" ? await store.listAdvisorIds() : [run.targetId];
     let scored=0;
     for(const [i,id] of ids.entries()) {
-      await progress(`Recalculating advisor ${i+1} of ${ids.length}`,10+Math.round(i/Math.max(1,ids.length)*80));
+      // Each progress update is a database write; every 10 advisors is enough (NEW-06).
+      if(i%10===0) await progress(`Recalculating advisor ${i+1} of ${ids.length}`,10+Math.round(i/Math.max(1,ids.length)*80));
       const result=await recalculateForAdvisor(id,store);
       if(result.score!==null) scored++;
     }

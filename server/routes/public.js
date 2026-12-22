@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { extractBearerToken, passwordVersion, verifyToken } from "../auth.js";
-import { demoUserIds, isDemoUser } from "../demoAccounts.js";
+import { internalUserIds, isInternalUser } from "../internalAccounts.js";
 
 const CACHE_TTL = 5 * 60 * 1000;
 let marketCache = { data: null, fetchedAt: 0 };
@@ -81,9 +81,9 @@ export function createPublicRouter(store) {
   router.get("/stats", async (_req, res, next) => {
     try {
       const allUsers = await store.listUsers({});
-      // Demo accounts are never counted publicly.
-      const approved = allUsers.filter((u) => (u.status === "approved" || u.isAdmin) && !isDemoUser(u));
-      const demoIds = new Set(allUsers.filter(isDemoUser).map((u) => u.id));
+      // Internal accounts are never counted publicly.
+      const approved = allUsers.filter((u) => (u.status === "approved" || u.isAdmin) && !isInternalUser(u));
+      const internalIds = new Set(allUsers.filter(isInternalUser).map((u) => u.id));
       
       const realTotal = approved.length;
       const realStartups = approved.filter((u) => u.approvedRoles?.includes("startup")).length;
@@ -106,7 +106,8 @@ export function createPublicRouter(store) {
       let verifiedAccuracy = null;
       try {
         const sigs = typeof store.listAllSignals === "function" ? await store.listAllSignals() : [];
-        const checked = sigs.filter((x) => !demoIds.has(x.advisorId) && ["correct", "partial", "incorrect"].includes(x.predictionResult));
+        // A result only counts when the checker actually compared it with a market price (LIVE-02).
+        const checked = sigs.filter((x) => !internalIds.has(x.advisorId) && x.predictionCheckedAt && ["correct", "partial", "incorrect"].includes(x.predictionResult));
         if (checked.length >= 10) {
           const hits = checked.filter((x) => x.predictionResult === "correct").length;
           verifiedAccuracy = `${((hits / checked.length) * 100).toFixed(1)}%`;
@@ -132,7 +133,7 @@ export function createPublicRouter(store) {
           dbStartups = await store.searchStartups({});
         } catch {}
       }
-      const hiddenStartupOwners = await demoUserIds(store);
+      const hiddenStartupOwners = await internalUserIds(store);
       dbStartups = dbStartups.filter((s) => !hiddenStartupOwners.has(s.userId));
 
       // Check all approved users who have startup role
@@ -140,7 +141,7 @@ export function createPublicRouter(store) {
         if (typeof store.listUsers === "function") {
           const allApproved = await store.listUsers({ status: "approved" });
           for (const u of allApproved) {
-            if (u.approvedRoles?.includes("startup") && !isDemoUser(u)) {
+            if (u.approvedRoles?.includes("startup") && !isInternalUser(u)) {
               const already = dbStartups.some((s) => (s.userId && s.userId === u.id) || s.id === u.id);
               if (!already) {
                 let sProfile = null;
@@ -233,7 +234,7 @@ export function createPublicRouter(store) {
         });
       }
 
-      const hiddenAdvisors = await demoUserIds(store);
+      const hiddenAdvisors = await internalUserIds(store);
       advisors = advisors.filter((a) => !hiddenAdvisors.has(a.userId));
 
       // Check all approved platform users for newly created advisor accounts
@@ -241,7 +242,7 @@ export function createPublicRouter(store) {
         if (typeof store.listUsers === "function") {
           const allApproved = await store.listUsers({ status: "approved" });
           for (const u of allApproved) {
-            if (u.approvedRoles?.includes("advisor") && !isDemoUser(u)) {
+            if (u.approvedRoles?.includes("advisor") && !isInternalUser(u)) {
               const already = advisors.some((a) => (a.userId && a.userId === u.id) || a.id === u.id);
               if (!already) {
                 let userProfile = null;
@@ -266,6 +267,7 @@ export function createPublicRouter(store) {
                   expertiseAreas: userProfile?.expertiseAreas || [],
                   credibilityScore: userProfile?.credibilityScore ?? null,
                   credibilityTier: userProfile?.credibilityTier || null,
+                  isVerified: userProfile?.isVerified === true,
                   avatarUrl: u.avatarUrl || userProfile?.avatarUrl || null,
                 });
               }
@@ -285,7 +287,7 @@ export function createPublicRouter(store) {
               membersCount = groups.reduce((acc, g) => acc + (g.memberCount || 0), 0);
             }
           } catch {}
-          return { ...adv, membersCount, members: [] };
+          return { ...adv, isVerified: adv.isVerified === true, membersCount, members: [] };
         }),
       );
 

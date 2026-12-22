@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAuthenticate } from "../middleware/auth.js";
 import { shouldSkipRateLimit } from "../config.js";
 import { trimText } from "../utils.js";
+import { isDeletedAccount } from "../internalAccounts.js";
 
 const sendLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -42,7 +43,7 @@ export function createMessagesRouter(store) {
         const msgs = await store.listMessages(c.id, { limit: 200 });
         const last = msgs[msgs.length - 1] || null;
         return {
-          connectionId: c.id, otherUserId: otherId, otherUserName: other && !other.deletedAt ? other.fullName : "Former member",
+          connectionId: c.id, otherUserId: otherId, otherUserName: other && !isDeletedAccount(other) ? other.fullName : "Former member",
           lastMessage: last ? { body: last.body.slice(0, 140), at: last.createdAt, fromMe: last.fromUserId === me } : null,
           unread: msgs.filter((m) => m.toUserId === me && !m.readAt).length,
         };
@@ -58,7 +59,7 @@ export function createMessagesRouter(store) {
       if (!convo) return;
       await store.markMessagesRead(convo.connection.id, req.auth.userId);
       const messages = await store.listMessages(convo.connection.id, { limit: 200 });
-      res.json({ otherUserName: convo.other && !convo.other.deletedAt ? convo.other.fullName : "Former member", messages: messages.map((m) => ({ id: m.id, body: m.body, createdAt: m.createdAt, fromMe: m.fromUserId === req.auth.userId })) });
+      res.json({ otherUserName: convo.other && !isDeletedAccount(convo.other) ? convo.other.fullName : "Former member", messages: messages.map((m) => ({ id: m.id, body: m.body, createdAt: m.createdAt, fromMe: m.fromUserId === req.auth.userId })) });
     } catch (error) { next(error); }
   });
 
@@ -68,7 +69,7 @@ export function createMessagesRouter(store) {
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues?.[0]?.message || "Invalid message." });
       const convo = await openConversation(req, res);
       if (!convo) return;
-      if (!convo.other || convo.other.deletedAt || convo.other.isSuspended || (!convo.other.isAdmin && convo.other.status !== "approved"))
+      if (!convo.other || isDeletedAccount(convo.other) || convo.other.isSuspended || (!convo.other.isAdmin && convo.other.status !== "approved"))
         return res.status(409).json({ message: "This person can no longer receive messages." });
 
       // Only notify when they have nothing unread from you, so a burst of messages is one notification.

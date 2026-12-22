@@ -63,6 +63,10 @@ export function createMemoryStore(shared = {}) {
   const connections = shared.connections ?? [];
   const payments = shared.payments ?? [];
   const savedStartups = shared.savedStartups ?? new Map();
+  const savedSet = (userId) => {
+    const value = savedStartups.get(userId);
+    return value instanceof Set ? value : new Set(Array.isArray(value) ? value : []);
+  };
   const twoFASecrets = shared.twoFASecrets ?? [];
   const verifications = shared.verifications ?? [];
   const profileVerifications = shared.profileVerifications ?? [];
@@ -445,6 +449,8 @@ export function createMemoryStore(shared = {}) {
           expertiseAreas: (profile.expertiseAreas || []).map((e) => ({ ...e })),
           credibilityScore: profile.credibilityScore ?? null,
           credibilityTier: profile.credibilityTier ?? null,
+          // Only an admin-approved verification earns the "Verified" label (LIVE-10).
+          isVerified: profile.isVerified === true,
         });
       }
       return results;
@@ -979,11 +985,12 @@ export function createMemoryStore(shared = {}) {
     },
 
     // --- Saved startups (investor watchlist) ---
+    // Older stored data may hold an array or an empty object instead of a Set (LIVE-11).
     async listSavedStartups(userId) {
-      return [...(savedStartups.get(userId) ?? [])];
+      return [...savedSet(userId)];
     },
     async setSavedStartups(userId, ids, saved) {
-      const set = savedStartups.get(userId) ?? new Set();
+      const set = savedSet(userId);
       for (const id of ids) saved ? set.add(id) : set.delete(id);
       savedStartups.set(userId, set);
       return [...set];

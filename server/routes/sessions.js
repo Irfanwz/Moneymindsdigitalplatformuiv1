@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { createAuthenticate } from "../middleware/auth.js";
 import { trimText } from "../utils.js";
+import { isDeletedAccount } from "../internalAccounts.js";
 
 const MIN_NOTICE_MS = 60 * 60 * 1000;          // at least one hour ahead
 const MAX_AHEAD_MS = 90 * 24 * 60 * 60 * 1000; // at most 90 days ahead
@@ -28,7 +29,7 @@ export function createSessionsRouter(store) {
   const router = Router();
   router.use(createAuthenticate(store), (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
-  const nameOf = async (id) => { const u = await store.findUserById(id); return u && !u.deletedAt ? u.fullName : "Former member"; };
+  const nameOf = async (id) => { const u = await store.findUserById(id); return u && !isDeletedAccount(u) ? u.fullName : "Former member"; };
   const tell = (userId, title, message, type = "info") => store.createNotification(userId, { title, message, type }).catch(() => {});
 
   router.get("/", async (req, res, next) => {
@@ -52,7 +53,7 @@ export function createSessionsRouter(store) {
       if (req.currentUser.isAdmin) return res.status(403).json({ message: "Administrators cannot request sessions." });
       if (advisorId === me) return res.status(400).json({ message: "You cannot book a session with yourself." });
       const advisor = await store.findUserById(advisorId);
-      if (!advisor || advisor.deletedAt || advisor.isSuspended || advisor.status !== "approved" || !advisor.approvedRoles?.includes("advisor"))
+      if (!advisor || isDeletedAccount(advisor) || advisor.isSuspended || advisor.status !== "approved" || !advisor.approvedRoles?.includes("advisor"))
         return res.status(404).json({ message: "That advisor is not available." });
 
       const start = Date.parse(startsAt);

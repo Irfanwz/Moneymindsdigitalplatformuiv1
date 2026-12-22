@@ -21,6 +21,7 @@ import {
 } from "@/app/lib/agents";
 import { AgentRunCard } from "./AgentRunCard";
 import { BulkBackgroundChecks } from "./BulkBackgroundChecks";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 interface AgentFilteredPageProps {
   title: string;
@@ -81,6 +82,7 @@ export function AgentFilteredPage({
             <Activity className="h-6 w-6 sm:h-7 sm:w-7 shrink-0 text-cyan-400" /> <span className="min-w-0 break-words">{title}</span>
           </h1>
           <p className="text-sm text-slate-300 mt-2 max-w-2xl">{description}</p>
+          <AiDisclaimer className="mt-3 max-w-2xl" />
           <div className="flex flex-wrap gap-1.5 mt-3">
             {agentKeys.map((k) => (
               <Badge key={k} variant="outline" className="rounded-none border-cyan-700/70 bg-cyan-950/60 text-cyan-200 text-xs">

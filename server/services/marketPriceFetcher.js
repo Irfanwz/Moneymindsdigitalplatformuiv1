@@ -6,6 +6,7 @@
  */
 
 import { config } from "../config.js";
+import { CRYPTO_IDS } from "./cryptoSymbols.js";
 
 const STOCK_TTL_MS = 15 * 60 * 1000; // 15 min
 const priceCache = new Map();
@@ -27,21 +28,6 @@ async function safeFetch(url, headers = {}) {
   }
 }
 
-// Known crypto tickers → CoinGecko IDs
-const CRYPTO_IDS = {
-  BTC: "bitcoin", BITCOIN: "bitcoin",
-  ETH: "ethereum", ETHEREUM: "ethereum",
-  SOL: "solana", SOLANA: "solana",
-  BNB: "binancecoin",
-  XRP: "ripple",
-  ADA: "cardano",
-  DOGE: "dogecoin",
-  DOT: "polkadot",
-  AVAX: "avalanche-2",
-  MATIC: "matic-network",
-  LINK: "chainlink",
-  UNI: "uniswap",
-};
 
 /**
  * Fetch current stock price for a ticker symbol.
@@ -80,7 +66,10 @@ export async function getStockPrice(symbol) {
 export async function getCryptoPrice(symbol, { fresh = false } = {}) {
   if (!symbol) return null;
   const upper = symbol.toUpperCase();
-  const coinId = CRYPTO_IDS[upper] ?? symbol.toLowerCase();
+  // Only known coins. Looking up any other symbol on CoinGecko matched unrelated tokens:
+  // "AAPL" returned a crypto token at 0.18 USD instead of Apple's share price (LIVE-09).
+  const coinId = CRYPTO_IDS[upper];
+  if (!coinId) return null;
   const cacheKey = `crypto_${coinId}`;
   const cached = priceCache.get(cacheKey);
   if (!fresh && isCacheValid(cached)) return cached.price;
@@ -112,7 +101,9 @@ export async function getHistoricalPrice(symbol, deadline, {after, assetType, ma
   const upper = symbol.toUpperCase();
   // Persisted type disambiguates stocks from CoinGecko IDs outside the aliases.
   // Legacy rows without a type retain only the known, unambiguous aliases.
-  const coinId = assetType === "stock" ? null : CRYPTO_IDS[upper] ?? (assetType === "crypto" ? symbol.toLowerCase() : null);
+  // Only known coins are checked on CoinGecko (LIVE-09). A stock stored as "crypto" by older code
+  // gets no price here, so it is never scored against an unrelated token.
+  const coinId = assetType === "stock" ? null : CRYPTO_IDS[upper] ?? null;
   if (coinId) {
     const params = new URLSearchParams({vs_currency:"usd", from:String(Math.floor((cutoff - 86400000) / 1000)), to:String(Math.floor(cutoff / 1000))});
     const headers = config.coingeckoApiKey ? {"x-cg-demo-api-key":config.coingeckoApiKey} : {};

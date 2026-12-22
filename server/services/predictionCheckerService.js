@@ -2,9 +2,10 @@ import { resolveSignalHorizon } from "../../shared/signalHorizon.js";
 import { getAiConfig } from "./aiConfigStore.js";
 import { requestGemini } from "./geminiProvider.js";
 import Anthropic from "@anthropic-ai/sdk";
-import { getGroqApiKeys } from "../config.js";
+import { getGroqApiKeys, config } from "../config.js";
 import { parseSignalPrediction } from "./predictionParserService.js";
 import { getStockPrice, getCryptoPrice, getHistoricalPrice } from "./marketPriceFetcher.js";
+import { isKnownCrypto } from "./cryptoSymbols.js";
 import { hasPredictionEvidence, predictionCorrectionState } from "../store/predictionIntegrity.js";
 import { trackAIRequest } from "./aiUsage.js";
 import { requestGroqCompletion } from "./groqKeyPool.js";
@@ -149,10 +150,13 @@ async function generateExplanation(params) {
 async function fetchCurrentPrice(ticker, fresh = false) {
   if (!ticker) return null;
   try {
+    // The asset type comes from the symbol, never from whichever lookup answers (LIVE-09).
+    if (isKnownCrypto(ticker)) {
+      const cryptoPrice = await getCryptoPrice(ticker, { fresh });
+      return cryptoPrice === null ? null : {price:cryptoPrice, assetType:"crypto"};
+    }
     const stockPrice = await getStockPrice(ticker);
-    if (stockPrice !== null) return {price:stockPrice, assetType:"stock"};
-    const cryptoPrice = await getCryptoPrice(ticker, { fresh });
-    return cryptoPrice === null ? null : {price:cryptoPrice, assetType:"crypto"};
+    return stockPrice === null ? null : {price:stockPrice, assetType:"stock"};
   } catch (err) {
     console.warn(`[PredictionChecker] Price fetch failed for ${ticker}:`, err.message);
     return null;
@@ -203,7 +207,7 @@ export async function scheduleSignalPrediction(signalId, signal, store, {strict=
     }, {expectedUpdatedAt:signal.updatedAt});
     if(!updated) throw new Error("The extracted prediction could not be saved.");
     if (unsupportedHorizon) return {summary:"Prediction extracted but not eligible for scoring: hourly and one-day stock predictions require intraday historical data; the configured checker uses completed daily closes. This post remains editable.",ticker:parsed.ticker,eligible:false,checkDate:null};
-    return {summary:historical ? "Prediction extracted. Original baseline is unavailable for this historical signal; no accuracy score will be fabricated." : baselinePrice ? `Prediction saved; evaluation is due ${checkDate}.` : "Prediction extracted, but a market price was unavailable. Check the price provider and retry while the signal is fresh.",ticker:parsed.ticker,eligible:!!baselinePrice,checkDate:baselinePrice ? checkDate : null};
+    return {summary:historical ? "Prediction extracted. Original baseline is unavailable for this historical signal; no accuracy score will be fabricated." : baselinePrice ? `Prediction saved; evaluation is due ${checkDate}.` : !isKnownCrypto(parsed.ticker) && !(config.alphaVantageKey || config.finnhubApiKey) ? `Prediction extracted for ${parsed.ticker}, but no stock price feed is connected, so no starting price was recorded and it will not be scored.` : "Prediction extracted, but a market price was unavailable. Check the price provider and retry while the signal is fresh.",ticker:parsed.ticker,eligible:!!baselinePrice,checkDate:baselinePrice ? checkDate : null};
   } catch(error) {
     if(strict) throw error;
     console.error("[PredictionChecker] Could not schedule:",error.message);

@@ -91,9 +91,11 @@ function AdvisorCard({
               <span className="font-extrabold text-white text-2xl tracking-wider select-none drop-shadow-md">
                 {getInitials(advisor.name)}
               </span>
+              {advisor.isVerified === true && (
               <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md border-2 border-[#0c1527]">
                 <CheckCircle2 className="h-3 w-3 stroke-[3]" />
               </div>
+              )}
             </div>
           </div>
         )}
@@ -132,11 +134,17 @@ function AdvisorCard({
             Based in {loc.based}
           </p>
 
-          {/* Verified Status Tag */}
-          <div className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />
-            <span>Verified Financial Advisor</span>
-          </div>
+          {/* Verified Status Tag: only for admin-verified profiles (LIVE-10) */}
+          {advisor.isVerified === true ? (
+            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 flex-shrink-0" />
+              <span>Verified Financial Advisor</span>
+            </div>
+          ) : (
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+              Financial Advisor
+            </div>
+          )}
 
           {/* Role & Specialization */}
           <p className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400 tracking-wide uppercase mt-1 line-clamp-1 font-medium">
@@ -249,9 +257,11 @@ function AdvisorListItem({
               </span>
             </div>
           )}
+          {advisor.isVerified === true && (
           <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm border-2 border-[#0c1424]">
             <CheckCircle2 className="h-3 w-3 stroke-[3]" />
           </div>
+          )}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -279,7 +289,9 @@ function AdvisorListItem({
             <span>•</span>
             <span className="truncate">Based in {loc.based}</span>
             <span>•</span>
-            <span className="text-emerald-500 dark:text-emerald-400 font-medium">✓ Verified Financial Advisor</span>
+            {advisor.isVerified === true
+              ? <span className="text-emerald-500 dark:text-emerald-400 font-medium">✓ Verified Financial Advisor</span>
+              : <span className="font-medium">Financial Advisor</span>}
           </div>
         </div>
       </div>
@@ -624,7 +636,7 @@ export function FindAdvisorsPage({ userRole }: FindAdvisorsPageProps) {
                 <span>Syncing verified advisor directory…</span>
               </>
             ) : (
-              <span>Showing {filteredAndSortedAdvisors.length} Verified Financial Advisors</span>
+              <span>Showing {filteredAndSortedAdvisors.length} Financial Advisors</span>
             )}
           </div>
 

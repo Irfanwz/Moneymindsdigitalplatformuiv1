@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Mark the seed accounts (@moneyminds-seed.local) as demo accounts.
- * They keep working for sign-in, but the public site no longer shows them
- * (see server/demoAccounts.js).
+ * Mark the seeded accounts (@moneyminds-seed.local) as internal accounts.
+ * They stay in the database and keep working for sign-in, but the public site no
+ * longer shows them (see server/internalAccounts.js).
  *
- *   node scripts/mark-demo-accounts.mjs                       # dry run: counts only, changes nothing
- *   node scripts/mark-demo-accounts.mjs --execute --backup-dir ../db-backups --confirm-app-stopped
+ *   node scripts/mark-internal-accounts.mjs                       # dry run: counts only, changes nothing
+ *   node scripts/mark-internal-accounts.mjs --execute --backup-dir ../db-backups --confirm-app-stopped
  *
- * What --execute changes, for demo accounts only:
- *   users                         isDemo: true
- *   advisor/startup profiles      isPublic: false, isVerified: false, verifiedAt: null
+ * What --execute changes, for these accounts only:
+ *   users                         isInternal: true
+ *   advisor profiles              isPublic: false, isVerified: false, verifiedAt: null, certifications: []
+ *   startup profiles              isPublic: false, isVerified: false, verifiedAt: null
  *   investor profiles             isVerified: false, verifiedAt: null
  *   advisor signals               a prediction result that was never checked (no check date) is cleared
  * Nothing is deleted, and real accounts are never matched.
@@ -37,18 +38,18 @@ if (!process.env.MONGODB_URI) {
   process.exit(1);
 }
 
-const DEMO_EMAIL = /@moneyminds-seed\.local$/i;
+const SEEDED_EMAIL = /@moneyminds-seed\.local$/i;
 const dbName = process.env.MONGODB_DB || "moneyminds";
 const client = new MongoClient(process.env.MONGODB_URI);
 await client.connect();
 const db = client.db(dbName);
 
 try {
-  const users = await db.collection("users").find({ email: DEMO_EMAIL }).toArray();
+  const users = await db.collection("users").find({ email: SEEDED_EMAIL }).toArray();
   const ids = users.map((u) => u.id);
   const plan = [
-    ["users", { id: { $in: ids } }, { isDemo: true }],
-    ["advisor_profiles", { userId: { $in: ids } }, { isPublic: false, isVerified: false, verifiedAt: null }],
+    ["users", { id: { $in: ids } }, { isInternal: true }],
+    ["advisor_profiles", { userId: { $in: ids } }, { isPublic: false, isVerified: false, verifiedAt: null, certifications: [] }],
     ["startup_profiles", { userId: { $in: ids } }, { isPublic: false, isVerified: false, verifiedAt: null }],
     ["investor_profiles", { userId: { $in: ids } }, { isVerified: false, verifiedAt: null }],
     [
@@ -58,7 +59,7 @@ try {
     ],
   ];
 
-  console.log(`Database "${dbName}": ${users.length} demo accounts found (${execute ? "EXECUTE" : "dry run"}).`);
+  console.log(`Database "${dbName}": ${users.length} seeded accounts found (${execute ? "EXECUTE" : "dry run"}).`);
   const backup = {};
   for (const [name, filter, set] of plan) {
     const docs = await db.collection(name).find(filter).toArray();
@@ -68,7 +69,7 @@ try {
 
   if (execute) {
     mkdirSync(backupDir, { recursive: true });
-    const file = join(backupDir, `mark-demo-accounts-${dbName}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+    const file = join(backupDir, `mark-internal-accounts-${dbName}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
     writeFileSync(file, JSON.stringify(backup), { mode: 0o600 });
     console.log(`Backup written: ${file}`);
     for (const [name, filter, set] of plan) {

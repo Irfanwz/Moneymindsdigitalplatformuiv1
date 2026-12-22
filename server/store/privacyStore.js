@@ -33,7 +33,7 @@ export function createPrivacyStore(d) {
         messages: mine(d.messages, userId, "fromUserId", "toUserId"),
         sessions: mine(d.sessions, userId, "advisorId", "requesterId"),
         notifications: mine(d.notifications, userId, "userId"),
-        savedStartups: [...(d.savedStartups.get(userId) ?? [])],
+        savedStartups: (() => { const v = d.savedStartups.get(userId); return v instanceof Set || Array.isArray(v) ? [...v] : []; })(),
         payments: mine(d.payments, userId, "userId"),
         ledger: mine(d.ledger, userId, "userId", "advisorId"),
         payouts: mine(d.payouts, userId, "advisorId", "userId"),

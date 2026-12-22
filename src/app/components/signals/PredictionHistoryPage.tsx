@@ -17,6 +17,7 @@ import type { GroupPredictionSummary, PredictionResult } from "@/app/types/advis
 import { getGroupPredictions } from "@/app/lib/api";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { PredictionFilters, type FilterState } from "@/app/components/signals/PredictionFilters";
+import { AiDisclaimer } from "@/app/components/shared/AiDisclaimer";
 
 interface PredictionHistoryPageProps {
   groupId: string;
@@ -206,6 +207,7 @@ export function PredictionHistoryPage({ groupId }: PredictionHistoryPageProps) {
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <AiDisclaimer />
         {/* Filters */}
         <PredictionFilters
           filters={filters}

@@ -41,6 +41,18 @@ const MAP_COLLECTIONS = [
   ["agentFollows", "agent_follows"],
 ];
 
+// Map collections whose values are Sets in memory (savedStartups: userId -> Set of startup ids).
+// MongoDB cannot store a Set (it became an empty object, which lost the list and made reads throw),
+// so they are stored as arrays and turned back into Sets on load (LIVE-11).
+const SET_VALUED_MAPS = new Set(["savedStartups"]);
+const storableValue = (value) => (value instanceof Set ? [...value] : value);
+const setsAsArrays = (_key, value) => (value instanceof Set ? [...value] : value);
+function loadedValue(stateKey, value) {
+  if (!SET_VALUED_MAPS.has(stateKey)) return value;
+  if (Array.isArray(value)) return new Set(value.filter((id) => typeof id === "string"));
+  return new Set();
+}
+
 const READ_ONLY_METHODS = new Set([
   "findUserByEmail",
   "findUserById",
@@ -221,7 +233,7 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     for (const [stateKey, docs] of mapDocs) {
       shared[stateKey].clear();
       for (const d of docs) {
-        if (d.key !== undefined) shared[stateKey].set(d.key, d.value);
+        if (d.key !== undefined) shared[stateKey].set(d.key, loadedValue(stateKey, d.value));
       }
       const snapshot = mapSnapshot(stateKey);
       docSnapshots.set(stateKey, snapshot);
@@ -300,7 +312,7 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
 
   function mapSnapshot(stateKey) {
     const snapshot = new Map();
-    for (const [k, value] of shared[stateKey]) snapshot.set(String(k), JSON.stringify(value));
+    for (const [k, value] of shared[stateKey]) snapshot.set(String(k), JSON.stringify(value, setsAsArrays));
     return snapshot;
   }
 
@@ -363,11 +375,11 @@ export function createMongoStore({ mongoUri, mongoDbName = "moneyminds" }) {
     for (const [stateKey, colName] of MAP_COLLECTIONS) {
       const byKey = new Map();
       for (const [k, value] of shared[stateKey]) byKey.set(String(k), value);
-      const current = new Map([...byKey].map(([k, value]) => [k, JSON.stringify(value)]));
+      const current = new Map([...byKey].map(([k, value]) => [k, JSON.stringify(value, setsAsArrays)]));
       ops.push(
         syncCollection(stateKey, colName, current, {
           keyField: "key",
-          docFor: (k) => ({ key: k, value: structuredClone(byKey.get(k)) }),
+          docFor: (k) => ({ key: k, value: structuredClone(storableValue(byKey.get(k))) }),
         }),
       );
     }
